@@ -1,0 +1,21 @@
+# Vivado generated folders
+.Xil/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+
+# Tool logs and temporary files
+*.jou
+*.log
+*.str
+*.backup.jou
+*.backup.log
+
+# Vitis workspace and build output
+.metadata/
+RemoteSystemsTempFiles/
+Debug/
+Release/
