@@ -19,3 +19,12 @@
 RemoteSystemsTempFiles/
 Debug/
 Release/
+
+# Exported hardware; regenerate from Vivado
+/undertale/mb_usb_hdmi_top.xsa
+
+# Keep active application sources within the Vitis workspace
+/vitis_workspace/*
+!/vitis_workspace/undertale_game/
+/vitis_workspace/undertale_game/*
+!/vitis_workspace/undertale_game/src/
