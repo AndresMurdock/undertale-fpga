@@ -43,12 +43,12 @@ module mb_usb_hdmi_top(
     logic [31:0] keycode0_gpio, keycode1_gpio;
     logic clk_25MHz, clk_125MHz, clk, clk_100MHz;
     logic locked;
-    logic [9:0] drawX, drawY, ballxsig, ballysig, ballsizesig;
-
+    logic [9:0] drawX, drawY, ballxsig, ballysig, ballsizesig, bonexsig; //(Added BoneX signal)
+    logic attack_started; 
     logic hsync, vsync, vde;
     logic [3:0] red, green, blue;
     logic reset_ah;
-    
+    logic wave_filled;
     assign reset_ah = reset_rtl_0;
     
     
@@ -142,17 +142,37 @@ module mb_usb_hdmi_top(
         .BallY(ballysig),
         .BallS(ballsizesig)
     );
+
+    //Bone Module 
+    bone bone_instance (
+    .frame_clk(vsync),
+    .Reset(reset_ah),
+    .keycode(keycode0_gpio),
+    .BoneX(bonexsig),
+    .attack_started(attack_started),
+    .wave_filled(wave_filled)
+); 
+
+
+
+
+
     
     //Color Mapper Module   
     color_mapper color_instance(
         .BallX(ballxsig),
         .BallY(ballysig),
+        .BoneX(bonexsig),
         .DrawX(drawX),
         .DrawY(drawY),
         .Ball_size(ballsizesig),
         .Red(red),
         .Green(green),
+        .attack_started(attack_started),
+        .wave_filled(wave_filled),
         .Blue(blue)
-    );
+    );   
+    
+    
     
 endmodule

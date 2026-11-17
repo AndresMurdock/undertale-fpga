@@ -14,7 +14,8 @@
 //-------------------------------------------------------------------------
 
 
-module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
+module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size, BoneX,
+                       input logic attack_started, wave_filled,
                        output logic [3:0]  Red, Green, Blue );
     
     logic ball_on;
@@ -75,7 +76,7 @@ Creates the bone pair for attack #1 by checking if drawX and drawY are currently
 Bone pair size is 8 pixels wide by 54 pixels tall each
  
 Upper Bone Dimensions
-  X:[280:287]
+  X:[BoneX, BoneX+7]
   Y:[230:283]
   
 Black Gap Dimensions:  
@@ -83,18 +84,49 @@ Black Gap Dimensions:
  Y: [284:331] 
   
 Lower Bone Dimensions
-  X: [280:287]
+  X: [BoneX, BoneX+7]
   Y: [332:386]
 
-If the current DrawX and DrawY are inside the range of the inner and outer bone (rectangle) then draw a white pixel 
+If the current DrawX and DrawY are inside the range of the inner and outer bone (rectangle) then draw a white pixel. Also check inside the arena inner edge.  
 */    
-   always_comb
-    begin:bone_on_proc
-    if ( (DrawX >= 280 && DrawX <= 287) && ( (DrawY >= 230 && DrawY <= 283)||(DrawY >= 332 && DrawY <= 386) )  )
-    bone_on = 1'b1;
-else
-    bone_on = 1'b0;
-     end     
+   int pair_x, gap_y;
+
+always_comb begin : bone_on_proc
+    bone_on = 1'b0; //Defaults
+    pair_x = 0;
+    gap_y = 308;
+
+    for (int i = 0; i < 8; i = i + 1) begin
+        // Each pair follows the leading pair by 24 pixels.
+        pair_x = int'(BoneX) - i * 24;
+        
+// Only recycle pairs after the initial entrance is complete.
+if (wave_filled && pair_x < 234)
+    pair_x = pair_x + 192;
+    
+        // Fixed gap heights create the wave.
+        case (i)
+            0: gap_y = 308;
+            1: gap_y = 296;
+            2: gap_y = 290;
+            3: gap_y = 272;
+            4: gap_y = 278;
+            5: gap_y = 296;
+            6: gap_y = 315;
+            7: gap_y = 320;
+            default: gap_y = 308;
+        endcase
+
+        // Clip to the arena and check this pair's rectangles.
+        if (attack_started &&
+    (DrawX >= 242 && DrawX <= 398) &&
+    (DrawY >= 230 && DrawY <= 386) &&
+    (int'(DrawX) >= pair_x && int'(DrawX) <= pair_x + 7) &&
+    ((int'(DrawY) <= gap_y - 23) ||
+     (int'(DrawY) >= gap_y + 22)))
+            bone_on = 1'b1;
+    end
+end     
     
     
   
