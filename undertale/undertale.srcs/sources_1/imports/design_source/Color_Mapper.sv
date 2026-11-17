@@ -18,7 +18,8 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
                        output logic [3:0]  Red, Green, Blue );
     
     logic ball_on;
-	 
+	logic arena_on; 
+	
  /* Old Ball: Generated square box by checking if the current pixel is within a square of length
     2*BallS, centered at (BallX, BallY).  Note that this requires unsigned comparisons.
 	 
@@ -45,18 +46,50 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
         else 
             ball_on = 1'b0;
      end 
-       
+  
+/*  
+Creates the square arena by checking if drawX and drawY are currently inside the four walls of the arena we define.  
+  
+Arena Square Size is roughly 165 x 165 pixels  
+Outer Square Dimensions:   
+  X:[238:402]
+  Y:[226:390]
+Inner Square Dimensions:   
+  X: [242:398]
+  Y: [230:386]
+
+If the current DrawX and DrawY are inside the range of the inner and outer square then draw a white pixel 
+*/   
+   
     always_comb
-    begin:RGB_Display
-        if ((ball_on == 1'b1)) begin 
+    begin:arena_on_proc
+    if ((DrawX >= 238 && DrawX <= 402) && (DrawY >= 226 && DrawY <= 390) && //Inside the outer square? If yes, is it outside the inner square? If so -> part of the border. 
+        (DrawX < 242 || DrawX > 398 ||  DrawY < 230 || DrawY > 386))
+    arena_on = 1'b1;
+else
+    arena_on = 1'b0;
+     end 
+    
+  
+ // Arena has priority so that ball doesn't overwrite its pixels.Draws the arena in white, ball in orange, and background in black. (Change)   
+    always_comb
+    begin:RGB_Display                
+         if ((arena_on == 1'b1)) begin 
+            Red = 4'hf;
+            Green = 4'hf;
+            Blue = 4'hf;
+        end 
+ 
+       else if ((ball_on == 1'b1)) begin 
             Red = 4'hf;
             Green = 4'h7;
             Blue = 4'h0;
-        end       
+        end 
+                          
         else begin 
-            Red = 4'hf - DrawX[9:6]; 
-            Green = 4'hf - DrawX[9:6];
-            Blue = 4'hf - DrawX[9:6];
+            Red = 4'h0; 
+            Green = 4'h0;
+            Blue = 4'h0;
         end      
     end 
     
