@@ -19,7 +19,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     
     logic ball_on;
 	logic arena_on; 
-	
+	logic bone_on; 
  /* Old Ball: Generated square box by checking if the current pixel is within a square of length
     2*BallS, centered at (BallX, BallY).  Note that this requires unsigned comparisons.
 	 
@@ -59,8 +59,7 @@ Inner Square Dimensions:
   Y: [230:386]
 
 If the current DrawX and DrawY are inside the range of the inner and outer square then draw a white pixel 
-*/   
-   
+*/     
     always_comb
     begin:arena_on_proc
     if ((DrawX >= 238 && DrawX <= 402) && (DrawY >= 226 && DrawY <= 390) && //Inside the outer square? If yes, is it outside the inner square? If so -> part of the border. 
@@ -69,9 +68,37 @@ If the current DrawX and DrawY are inside the range of the inner and outer squar
 else
     arena_on = 1'b0;
      end 
+
+/*
+Creates the bone pair for attack #1 by checking if drawX and drawY are currently inside one of the bone pair regions
+  
+Bone pair size is 8 pixels wide by 54 pixels tall each
+ 
+Upper Bone Dimensions
+  X:[280:287]
+  Y:[230:283]
+  
+Black Gap Dimensions:  
+ X: [280:287]
+ Y: [284:331] 
+  
+Lower Bone Dimensions
+  X: [280:287]
+  Y: [332:386]
+
+If the current DrawX and DrawY are inside the range of the inner and outer bone (rectangle) then draw a white pixel 
+*/    
+   always_comb
+    begin:bone_on_proc
+    if ( (DrawX >= 280 && DrawX <= 287) && ( (DrawY >= 230 && DrawY <= 283)||(DrawY >= 332 && DrawY <= 386) )  )
+    bone_on = 1'b1;
+else
+    bone_on = 1'b0;
+     end     
+    
     
   
- // Arena has priority so that ball doesn't overwrite its pixels.Draws the arena in white, ball in orange, and background in black. (Change)   
+ // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, black background   
     always_comb
     begin:RGB_Display                
          if ((arena_on == 1'b1)) begin 
@@ -85,7 +112,13 @@ else
             Green = 4'h7;
             Blue = 4'h0;
         end 
-                          
+        
+        else if ((bone_on == 1'b1)) begin 
+            Red = 4'hf;
+            Green = 4'hf;
+            Blue = 4'hf;
+        end
+                           
         else begin 
             Red = 4'h0; 
             Green = 4'h0;
