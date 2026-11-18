@@ -11,8 +11,8 @@ module bone (
     logic start_requested;
     logic next_step;        
     logic [9:0] BoneX_next; // The position requested before wrapping. 
-    assign BoneX_next = BoneX + 10'd3 + next_step;
-        
+    assign BoneX_next = BoneX + 10'd4 + next_step;  
+              
     always_comb begin
         start_requested = 1'b0;
 

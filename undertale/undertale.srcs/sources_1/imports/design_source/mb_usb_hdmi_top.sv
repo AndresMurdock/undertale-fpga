@@ -170,7 +170,9 @@ module mb_usb_hdmi_top(
         .Green(green),
         .attack_started(attack_started),
         .wave_filled(wave_filled),
-        .Blue(blue)
+        .Blue(blue),
+        .Reset(reset_ah),
+        .frame_clk(vsync)
     );   
     
     
