@@ -68,7 +68,8 @@ module mb_usb_hdmi_top(
         .hex_seg(hex_segB),
         .hex_grid(hex_gridB)
     );
-    
+
+
     mb_block mb_block_i (
         .clk_100MHz(Clk),
         .gpio_usb_int_tri_i(gpio_usb_int_tri_i),
@@ -133,19 +134,19 @@ module mb_usb_hdmi_top(
     );
 
     
-    //Ball Module
+    //Ball Module 
     ball ball_instance(
         .Reset(reset_ah),
-        .frame_clk(vsync),                    //Figure out what this should be so that the ball will move
-        .keycode(keycode0_gpio),                //(Changed to pass all the gpio inputs)
+        .frame_clk(vsync),                    
+        .keycode(keycode0_gpio),                
         .BallX(ballxsig),
         .BallY(ballysig),
         .BallS(ballsizesig)
     );
 
-    //Bone Module 
-    bone bone_instance (
-    .frame_clk(vsync),
+    //Bone Module (Attack #1) T
+    bone bone_instance (    
+    .frame_clk(vsync),  //Takes frame signal vsync, Reset, and keyboard input. 
     .Reset(reset_ah),
     .keycode(keycode0_gpio),
     .BoneX(bonexsig),
@@ -154,10 +155,6 @@ module mb_usb_hdmi_top(
 ); 
 
 
-
-
-
-    
     //Color Mapper Module   
     color_mapper color_instance(
         .BallX(ballxsig),

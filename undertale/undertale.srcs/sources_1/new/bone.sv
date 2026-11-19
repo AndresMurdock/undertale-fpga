@@ -1,10 +1,29 @@
+/*
+Created by: Andres Murdock 
+Date: 11/18/2026
+
+Key Inputs: 
+- frame_clk
+- [31:0] keycode
+
+Key Outputs:
+- BoneX
+- attack_started
+- wave_filled
+
+This module implements the drawing, dimensions, placement, and speed 
+of the first attack sequence (attack#1) by the boss at startup, creating a wave-like 
+pattern of "bone" obstacles. 
+
+
+*/
 module bone (
     input  logic        frame_clk,
     input  logic        Reset,
     input  logic [31:0] keycode,
 
     output logic [9:0]  BoneX,
-    output logic        attack_started,
+    output logic        attack_started, 
     output logic        wave_filled
 );
 

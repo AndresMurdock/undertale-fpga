@@ -15,17 +15,23 @@
 
 
 module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size, BoneX,
-                       input logic attack_started, wave_filled, frame_clk, Reset, 
+                       input  logic attack_started, wave_filled, frame_clk, Reset, 
                        output logic [3:0]  Red, Green, Blue );
-    //Display ball, arena, and bone object flags. 
-    logic ball_on, arena_on, bone_on; 
+    //Display ball, arena, bone, health object flags. 
+    logic ball_on, arena_on, bone_on, health_on, health_fill, attack1_active; 
     
-    //Collision Detection signal + flashing register signals
+    //Collision Detection signal + flashing register signals + HP signals
 	logic player_hit, flash_phase; 
 	logic [4:0] flash_timer;
 	logic [3:0] flash_count; 
-	
-	
+
+	logic [6:0] player_hp; 
+	logic player_hit_coolDown, game_over; 
+    
+    logic [9:0] attack1_frames; 
+    
+
+    assign attack1_active = (attack_started && attack1_frames<300); 
  /* Old Ball: Generated square box by checking if the current pixel is within a square of length
     2*BallS, centered at (BallX, BallY).  Note that this requires unsigned comparisons.
 	 
@@ -74,6 +80,15 @@ If the current DrawX and DrawY are inside the range of the inner and outer squar
 else
     arena_on = 1'b0;
      end 
+
+//Handle displaying the HP bar on the HUD underneath the arena. 
+    always_comb
+    begin: health_on_proc
+    health_on = 1'b0; 
+    if ((DrawX >= 274 && DrawX <= 365) && (DrawY >= 402 && DrawY <= 411))   
+    health_on = 1'b1; 
+    health_fill = health_on && ((DrawX - 10'd274) < player_hp);   
+    end
 
 /*
 Creates the bone pair for attack #1 by checking if drawX and drawY are currently inside one of the bone pair regions
@@ -131,12 +146,12 @@ if (wave_filled && pair_x < 234)
 endcase     
 
         // Clip to the arena and check this pair's rectangles.
-        if (attack_started && (DrawX >= 242 && DrawX <= 398) && (DrawY >= 230 && DrawY <= 386) && (int'(DrawX) >= pair_x && int'(DrawX) <= pair_x + 7) && ((int'(DrawY) <= gap_y - 23) || (int'(DrawY) >= gap_y + 22)))
+        if (attack1_active && (DrawX >= 242 && DrawX <= 398) && (DrawY >= 230 && DrawY <= 386) && (int'(DrawX) >= pair_x && int'(DrawX) <= pair_x + 7) && ((int'(DrawY) <= gap_y - 23) || (int'(DrawY) >= gap_y + 22)))
         begin     
             bone_on = 1'b1;
         end 
         // Collision Detection Math, using circular hit box and clamping with temporary closest position updates.     
-        if (attack_started && (pair_x <= 398) && (pair_x + 7 >= 242)) begin
+        if (attack1_active && (pair_x <= 398) && (pair_x + 7 >= 242)) begin
 
     // Clip the bone's horizontal edges to the arena.
     boneLeft = pair_x;
@@ -192,7 +207,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
         flash_phase <= 1'b0;
     end
     else begin
-        // Contact reloads the timer; otherwise count down.
+        // Contact reloads the timer and lowers hp; otherwise count down.
         if (player_hit)
             flash_timer <= 5'd30;
         else if (flash_timer != 4'd0)
@@ -214,18 +229,62 @@ always_ff @(posedge frame_clk or posedge Reset) begin
         end
     end
 end  
-    
+
+//Handle updating player health 
+always_ff @(posedge frame_clk or posedge Reset) begin
+if (Reset) begin
+    player_hp  <= 7'd92;
+    player_hit_coolDown <= 0; 
+    game_over <= 1'b0; 
+end
+else if (player_hit && player_hp>0 && player_hit_coolDown==0) begin
+    player_hp <= player_hp -1; 
+    player_hit_coolDown <= 1'b1;
+end
+else if(player_hit && player_hp>0 && player_hit_coolDown ==1) begin
+    player_hit_coolDown <= 1'b0; 
+end
+else if(player_hp ==0)begin 
+game_over <= 1'b1; 
+end
+else begin
+    player_hit_coolDown <= 1'b0; 
+end
+
+end
+
+//Counter to time how long the first attack pattern should last. 
+always_ff @(posedge frame_clk or posedge Reset) begin
+if (Reset) begin
+    attack1_frames <= 10'b0; 
+end
+
+else if(attack1_active)begin
+attack1_frames <= attack1_frames + 1; 
+end
+end
+
   
- // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, black background   
+ // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, health bar, black background   
     always_comb
     begin:RGB_Display                
-         if ((arena_on == 1'b1)) begin 
+         
+         
+     if(game_over ==1 )begin    
+         Red = 4'h0;
+         Green = 4'h0;
+         Blue = 4'h0;
+     end
+         
+         
+         
+    else if ((arena_on == 1'b1)) begin 
             Red = 4'hf;
             Green = 4'hf;
             Blue = 4'hf;
         end 
  
-       else if (ball_on == 1'b1) begin
+    else if (ball_on == 1'b1) begin
     if ((player_hit || (flash_timer != 4'd0)) && flash_phase) begin
         Red   = 4'he;
         Green = 4'h0;
@@ -244,7 +303,18 @@ end
             Green = 4'hf;
             Blue = 4'hf;
         end
-                           
+
+        else if(health_on) begin
+        Red   = 4'hf;
+        if(health_fill)begin 
+        Green = 4'hf; 
+            end
+        else begin
+        Green = 4'h0; 
+             end
+        Blue  = 4'h0;
+        end 
+
         else begin 
             Red = 4'h0; 
             Green = 4'h0;
