@@ -19,21 +19,89 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
                        output logic [3:0]  Red, Green, Blue, 
                        output logic stop_bone_recycle);
     //Display ball, arena, bone, health object flags. 
-    logic ball_on, arena_on, bone_on, health_on, health_fill, attack1_active; 
+    logic ball_on, arena_on, bone_on, health_on, health_fill, attack1_active, head_on; 
     
-    //Collision Detection signal + flashing register signals + HP signals
+    //Collision Detection signal + flashing register signals + HP signals + attack2 signals
 	logic player_hit, flash_phase; 
 	logic [4:0] flash_timer;
 	logic [3:0] flash_count; 
-
 	logic [6:0] player_hp; 
 	logic player_hit_coolDown, game_over; 
     
     logic [9:0] attack1_frames; 
     
+    logic [5:0] minion_fly_timer; 
+    logic [9:0] left_head_X, right_head_X, top_head_Y, bottom_head_Y; 
+    logic heads_visible; 
+    logic [4:0] travel_frames;
+    logic [5:0] offset;
+    logic beam_on, beam_active; 
+    logic beam_hit, bone_hit;
+
 
     assign stop_bone_recycle = (attack1_frames >= 10'd300);
-    assign attack1_active = attack_started && (BoneX < 10'd567); /* 
+    assign attack1_active = attack_started && (BoneX < 10'd567);
+    assign travel_frames = (minion_fly_timer < 5'd24)
+                     ? minion_fly_timer
+                     : 5'd24;
+
+    assign offset = travel_frames;
+    assign left_head_X   = 10'd185 + offset;
+    assign right_head_X  = 10'd455 - offset;
+    assign top_head_Y    = 10'd173 + offset;
+    assign bottom_head_Y = 10'd443 - offset;
+    assign heads_visible = (stop_bone_recycle && BoneX >= 426 && minion_fly_timer<62); 
+   assign head_on = heads_visible && (
+    // Left head
+    ((DrawX >= left_head_X - 10'd24) && (DrawX <= left_head_X + 10'd24) &&
+     (DrawY >= 10'd238) && (DrawY <= 10'd286)) ||
+
+    // Right head
+    ((DrawX >= right_head_X - 10'd24) && (DrawX <= right_head_X + 10'd24) &&
+     (DrawY >= 10'd330) && (DrawY <= 10'd378)) ||
+
+    // Top head
+    ((DrawX >= 10'd250) && (DrawX <= 10'd298) &&
+     (DrawY >= top_head_Y - 10'd24) && (DrawY <= top_head_Y + 10'd24)) ||
+
+    // Bottom head
+    ((DrawX >= 10'd342) && (DrawX <= 10'd390) &&
+     (DrawY >= bottom_head_Y - 10'd24) && (DrawY <= bottom_head_Y + 10'd24))
+);
+
+
+
+    assign beam_active = heads_visible && BoneX >=567 && minion_fly_timer >= 32; 
+    assign beam_on = beam_active && (
+    // Left head fires right
+    ((DrawX >= 10'd233) && (DrawX <= 10'd639) &&
+     (DrawY >= 10'd238) && (DrawY <= 10'd286)) ||
+
+    // Right head fires left
+    ((DrawX <= 10'd407) &&
+     (DrawY >= 10'd330) && (DrawY <= 10'd378)) ||
+
+    // Top head fires down
+    ((DrawX >= 10'd250) && (DrawX <= 10'd298) &&
+     (DrawY >= 10'd221) && (DrawY <= 10'd479)) ||
+
+    // Bottom head fires up
+    ((DrawX >= 10'd342) && (DrawX <= 10'd390) &&
+     (DrawY <= 10'd395))
+);
+    assign player_hit = bone_hit || beam_hit;
+   assign beam_hit = beam_active && (
+    ((int'(BallY) + int'(Ball_size) >= 238) && (int'(BallY) - int'(Ball_size) <= 286)) ||
+    ((int'(BallY) + int'(Ball_size) >= 330) && (int'(BallY) - int'(Ball_size) <= 378)) ||
+    ((int'(BallX) + int'(Ball_size) >= 250) && (int'(BallX) - int'(Ball_size) <= 298)) ||
+    ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
+);
+
+
+
+
+
+     /* 
      New Ball: Generates (pixelated) circle by using the standard circle formula.  Note that while 
      this single line is quite powerful descriptively, it causes the synthesis tool to use up three
      of the 120 available multipliers on the chip!  Since the multiplicants are required to be signed,
@@ -93,10 +161,10 @@ This block handles drawing attack #1 which is a bone wave the user must navigate
 */    
 int pair_x, gap_y;
 int boneRight, boneLeft, distX, distY, closestX, closestY; //Signed variables for collision detection math. 
-    
+
 always_comb begin : bone_on_proc
     bone_on = 1'b0; //Defaults
-    player_hit = 1'b0; 
+    bone_hit = 1'b0; 
     pair_x = 0;
     gap_y = 308;
     boneRight =0; 
@@ -163,7 +231,7 @@ endcase
     distY = int'(BallY) - closestY;
 
     if ((distX * distX + distY * distY) <= (Size * Size))
-        player_hit = 1'b1;
+        bone_hit = 1'b1;
 
     // Lower bone: Y = gap_y + 22 through 386.
     closestY = int'(BallY);
@@ -175,7 +243,7 @@ endcase
     distY = int'(BallY) - closestY;
 
     if ((distX * distX + distY * distY) <= (Size * Size))
-        player_hit = 1'b1;
+        bone_hit = 1'b1;
 end
     end //Loop end 
 end   
@@ -246,6 +314,25 @@ attack1_frames <= attack1_frames + 1;
 end
 end
 
+//Handle timing of events in second attack pattern. 
+always_ff @(posedge frame_clk or posedge Reset) begin
+if (Reset) begin
+minion_fly_timer <= 6'b0; 
+end 
+
+else if (stop_bone_recycle && BoneX >= 10'd426)begin 
+    if(minion_fly_timer < 5'd24)begin
+    minion_fly_timer <= minion_fly_timer + 6'd1; 
+    end
+    else if(BoneX>=10'd567 && minion_fly_timer<6'd62)begin
+    minion_fly_timer <= minion_fly_timer + 5'd1; 
+
+    end
+end
+end
+
+
+
   
  // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, health bar, black background   
     always_comb
@@ -257,9 +344,31 @@ end
          Green = 4'h0;
          Blue = 4'h0;
      end
-         
-         
-         
+
+    else if (head_on)begin     
+    Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
+    end      
+
+    else if ((bone_on == 1'b1)) begin 
+            Red = 4'hf;
+            Green = 4'hf;
+            Blue = 4'hf;
+        end
+
+        else if(health_on) begin
+        Red   = 4'hf;
+        if(health_fill)begin 
+        Green = 4'hf; 
+            end
+        else begin
+        Green = 4'h0; 
+             end
+        Blue  = 4'h0;
+        end 
+
+
     else if (arena_on) begin           
         Red = 4'hf;
         Green = 4'hf;
@@ -279,29 +388,22 @@ end
         Blue  = 4'hb;
         end
     end 
-        
-        else if ((bone_on == 1'b1)) begin 
-            Red = 4'hf;
-            Green = 4'hf;
-            Blue = 4'hf;
-        end
 
-        else if(health_on) begin
-        Red   = 4'hf;
-        if(health_fill)begin 
-        Green = 4'hf; 
-            end
-        else begin
-        Green = 4'h0; 
-             end
-        Blue  = 4'h0;
-        end 
+    else if(beam_on)begin
+    Red   = 4'hf;
+    Green = 4'hf;
+    Blue  = 4'hf;
+    end
 
-        else begin 
+ else begin 
             Red = 4'h0; 
             Green = 4'h0;
             Blue = 4'h0;
-        end      
-    end 
-    
+        end
+
+
+
+
+               
+    end
 endmodule
