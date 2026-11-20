@@ -49,6 +49,7 @@ module mb_usb_hdmi_top(
     logic [3:0] red, green, blue;
     logic reset_ah;
     logic wave_filled;
+    logic stop_bone_recycle;
     assign reset_ah = reset_rtl_0;
     
     
@@ -151,6 +152,7 @@ module mb_usb_hdmi_top(
     .keycode(keycode0_gpio),
     .BoneX(bonexsig),
     .attack_started(attack_started),
+    .stop_bone_recycle(stop_bone_recycle),
     .wave_filled(wave_filled)
 ); 
 
@@ -169,6 +171,7 @@ module mb_usb_hdmi_top(
         .wave_filled(wave_filled),
         .Blue(blue),
         .Reset(reset_ah),
+        .stop_bone_recycle(stop_bone_recycle),
         .frame_clk(vsync)
     );   
     

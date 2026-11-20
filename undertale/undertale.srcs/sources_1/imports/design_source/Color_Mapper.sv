@@ -16,7 +16,8 @@
 
 module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size, BoneX,
                        input  logic attack_started, wave_filled, frame_clk, Reset, 
-                       output logic [3:0]  Red, Green, Blue );
+                       output logic [3:0]  Red, Green, Blue, 
+                       output logic stop_bone_recycle);
     //Display ball, arena, bone, health object flags. 
     logic ball_on, arena_on, bone_on, health_on, health_fill, attack1_active; 
     
@@ -31,16 +32,8 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic [9:0] attack1_frames; 
     
 
-    assign attack1_active = (attack_started && attack1_frames<300); 
- /* Old Ball: Generated square box by checking if the current pixel is within a square of length
-    2*BallS, centered at (BallX, BallY).  Note that this requires unsigned comparisons.
-	 
-    if ((DrawX >= BallX - Ball_size) &&
-       (DrawX <= BallX + Ball_size) &&
-       (DrawY >= BallY - Ball_size) &&
-       (DrawY <= BallY + Ball_size))
-       )
-
+    assign stop_bone_recycle = (attack1_frames >= 10'd300);
+    assign attack1_active = attack_started && (BoneX < 10'd567); /* 
      New Ball: Generates (pixelated) circle by using the standard circle formula.  Note that while 
      this single line is quite powerful descriptively, it causes the synthesis tool to use up three
      of the 120 available multipliers on the chip!  Since the multiplicants are required to be signed,
@@ -81,6 +74,7 @@ else
     arena_on = 1'b0;
      end 
 
+
 //Handle displaying the HP bar on the HUD underneath the arena. 
     always_comb
     begin: health_on_proc
@@ -91,26 +85,14 @@ else
     end
 
 /*
-Creates the bone pair for attack #1 by checking if drawX and drawY are currently inside one of the bone pair regions
-  
-Bone pair size is 8 pixels wide by 54 pixels tall each
- 
-Upper Bone Dimensions
-  X:[BoneX, BoneX+7]
-  Y:[230:283]
-  
-Black Gap Dimensions:  
- X: [280:287]
- Y: [284:331] 
-  
-Lower Bone Dimensions
-  X: [BoneX, BoneX+7]
-  Y: [332:386]
+This block handles drawing attack #1 which is a bone wave the user must navigate through without touching the edges. 
+- The attack uses 8 pairs of bones, one on top of the arena and the other on the bottom, each spaced 24 pixels apart. 
+- Each bone is 8 pixels wide and the gap between each is a constant 44 pixels. 
 
-If the current DrawX and DrawY are inside the range of the inner and outer bone (rectangle) then draw a white pixel. Also check inside the arena inner edge.  
+
 */    
-   int pair_x, gap_y;
-   int boneRight, boneLeft, distX, distY, closestX, closestY; //Signed variables for collision detection math. 
+int pair_x, gap_y;
+int boneRight, boneLeft, distX, distY, closestX, closestY; //Signed variables for collision detection math. 
     
 always_comb begin : bone_on_proc
     bone_on = 1'b0; //Defaults
@@ -259,7 +241,7 @@ if (Reset) begin
     attack1_frames <= 10'b0; 
 end
 
-else if(attack1_active)begin
+else if (attack_started && !stop_bone_recycle) begin
 attack1_frames <= attack1_frames + 1; 
 end
 end
@@ -278,10 +260,10 @@ end
          
          
          
-    else if ((arena_on == 1'b1)) begin 
-            Red = 4'hf;
-            Green = 4'hf;
-            Blue = 4'hf;
+    else if (arena_on) begin           
+        Red = 4'hf;
+        Green = 4'hf;
+        Blue = 4'hf;
         end 
  
     else if (ball_on == 1'b1) begin

@@ -20,6 +20,7 @@ pattern of "bone" obstacles.
 module bone (
     input  logic        frame_clk,
     input  logic        Reset,
+    input logic stop_bone_recycle,
     input  logic [31:0] keycode,
 
     output logic [9:0]  BoneX,
@@ -56,8 +57,8 @@ module bone (
             if (start_requested)
                 attack_started <= 1'b1;
         end
-        else begin
-            if (BoneX_next >= 10'd426) begin
+       else if (BoneX < 10'd567) begin
+            if (!stop_bone_recycle && BoneX_next >= 10'd426) begin
                 BoneX <= BoneX_next - 10'd192; 
                 wave_filled <= 1'b1;
             end
