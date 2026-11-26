@@ -12,46 +12,62 @@
 //    For use with ECE 385 USB + HDMI                                    --
 //    University of Illinois ECE Department                              --
 //-------------------------------------------------------------------------
-
+/*
+Color Mapper has three different jobs: 
+1. Decide the color of each pixel on the screen. 
+2. Handle collision detection. 
+3. Keep track of timing and player Health Points. 
+*/ 
 
 module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size, BoneX,
                        input  logic attack_started, wave_filled, frame_clk, Reset, 
                        output logic [3:0]  Red, Green, Blue, 
                        output logic stop_bone_recycle);
+
     //Display ball, arena, bone, health object flags. 
     logic ball_on, arena_on, bone_on, health_on, health_fill, attack1_active, head_on; 
     
-    //Collision Detection signal + flashing register signals + HP signals + attack2 signals
+    //Collision Detection and timing signals. 
 	logic player_hit, flash_phase; 
 	logic [4:0] flash_timer;
 	logic [3:0] flash_count; 
 	logic [6:0] player_hp; 
 	logic player_hit_coolDown, game_over; 
-    
+  
     logic [9:0] attack1_frames; 
     
-    logic [5:0] minion_fly_timer; 
+    // Attack 2 timing and position signals
+    logic [6:0] minion_fly_timer;
     logic [9:0] left_head_X, right_head_X, top_head_Y, bottom_head_Y; 
     logic heads_visible; 
     logic [4:0] travel_frames;
     logic [5:0] offset;
     logic beam_on, beam_active; 
     logic beam_hit, bone_hit;
+    logic [1:0] beam_volley;
+    logic [6:0] beam_fire_frame, beam_end_frame;
+    logic first_head_on, first_beam_on, first_beam_hit;
+    logic head_pixel, beam_pixel, beam_collision;
+    logic signed [11:0] draw_diag_right, draw_diag_left;
+    logic signed [11:0] ball_diag_right, ball_diag_left;
 
-
+    //Attack 1 timing logic stops the bonewave after 300 frames, keeps track of if the attack is still going. 
     assign stop_bone_recycle = (attack1_frames >= 10'd300);
     assign attack1_active = attack_started && (BoneX < 10'd567);
-    assign travel_frames = (minion_fly_timer < 5'd24)
-                     ? minion_fly_timer
-                     : 5'd24;
-
+    
+    //Attack 2 frame counter is also used to change the position of the heads and maxes out at 24 before stopping.   
+    assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
     assign offset = travel_frames;
-    assign left_head_X   = 10'd185 + offset;
-    assign right_head_X  = 10'd455 - offset;
-    assign top_head_Y    = 10'd173 + offset;
+    assign left_head_X = 10'd185 + offset;
+    assign right_head_X = 10'd455 - offset;
+    assign top_head_Y = 10'd173 + offset;
     assign bottom_head_Y = 10'd443 - offset;
-    assign heads_visible = (stop_bone_recycle && BoneX >= 426 && minion_fly_timer<62); 
-   assign head_on = heads_visible && (
+    assign beam_fire_frame = (beam_volley == 2'd2) ? 7'd56 : 7'd32;
+    assign beam_end_frame  = (beam_volley == 2'd2) ? 7'd86 : 7'd62;
+
+    //Only draw the heads when attack 1 has finished AND the pixel is within one of the bounds of the 4 heads. 
+    assign heads_visible = stop_bone_recycle && (BoneX >= 10'd426) && (beam_volley != 2'd3);
+    assign first_head_on = (
     // Left head
     ((DrawX >= left_head_X - 10'd24) && (DrawX <= left_head_X + 10'd24) &&
      (DrawY >= 10'd238) && (DrawY <= 10'd286)) ||
@@ -70,9 +86,9 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 );
 
 
-
-    assign beam_active = heads_visible && BoneX >=567 && minion_fly_timer >= 32; 
-    assign beam_on = beam_active && (
+    //Enable the first beam attack when bone wave is over (567+) and check if pixel is inside our beam ranges (49 pixels wide/tall)
+    assign beam_active = heads_visible && (BoneX >= 10'd567) && (minion_fly_timer >= beam_fire_frame) && (minion_fly_timer < beam_end_frame);
+    assign first_beam_on = (
     // Left head fires right
     ((DrawX >= 10'd233) && (DrawX <= 10'd639) &&
      (DrawY >= 10'd238) && (DrawY <= 10'd286)) ||
@@ -89,24 +105,94 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     ((DrawX >= 10'd342) && (DrawX <= 10'd390) &&
      (DrawY <= 10'd395))
 );
-    assign player_hit = bone_hit || beam_hit;
-   assign beam_hit = beam_active && (
+
+//  beam collision detection
+   assign player_hit = bone_hit || beam_hit;
+   assign first_beam_hit = (
     ((int'(BallY) + int'(Ball_size) >= 238) && (int'(BallY) - int'(Ball_size) <= 286)) ||
     ((int'(BallY) + int'(Ball_size) >= 330) && (int'(BallY) - int'(Ball_size) <= 378)) ||
     ((int'(BallX) + int'(Ball_size) >= 250) && (int'(BallX) - int'(Ball_size) <= 298)) ||
     ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
 );
 
+// Both diagonals pass through the arena center at (320, 308).
+assign draw_diag_right = $signed({2'b00, DrawY}) -
+                         $signed({2'b00, DrawX}) + 12'sd12;
+assign draw_diag_left  = $signed({2'b00, DrawX}) +
+                         $signed({2'b00, DrawY}) - 12'sd628;
+assign ball_diag_right = $signed({2'b00, BallY}) -
+                         $signed({2'b00, BallX}) + 12'sd12;
+assign ball_diag_left  = $signed({2'b00, BallX}) +
+                         $signed({2'b00, BallY}) - 12'sd628;
 
+always_comb begin
+    head_pixel     = 1'b0;
+    beam_pixel     = 1'b0;
+    beam_collision = 1'b0;
 
+    case (beam_volley)
+        2'd0: begin
+            head_pixel= first_head_on;
+            beam_pixel = first_beam_on;
+            beam_collision = first_beam_hit;
+        end
+
+        2'd1: begin
+            // Two heads approach the arena from the upper corners.
+        head_pixel =
+        (((DrawY >= top_head_Y - 10'd24) && (DrawY <= top_head_Y + 10'd24)) ||
+        ((DrawY >= bottom_head_Y - 10'd24) && (DrawY <= bottom_head_Y + 10'd24))) &&
+        (((DrawX >= left_head_X - 10'd24) && (DrawX <= left_head_X + 10'd24)) ||
+        ((DrawX >= right_head_X - 10'd24) && (DrawX <= right_head_X + 10'd24)));
+
+            beam_pixel =
+                (DrawX <= 10'd639) &&
+                (DrawY >= 10'd221) && (DrawY <= 10'd479) &&
+                (((draw_diag_right >= -12'sd24) &&
+                  (draw_diag_right <=  12'sd24)) ||
+                 ((draw_diag_left  >= -12'sd24) &&
+                  (draw_diag_left  <=  12'sd24)));
+
+            // The radius-6 player extends 8 units along X+Y or Y-X.
+            beam_collision =
+                ((ball_diag_right >= -12'sd32) &&
+                 (ball_diag_right <=  12'sd32)) ||
+                ((ball_diag_left  >= -12'sd32) &&
+                 (ball_diag_left  <=  12'sd32));
+        end
+
+        2'd2: begin
+            // The emitter and beam share the lower arena's Y bounds.
+            head_pixel = (((DrawX >= left_head_X - 10'd24) && (DrawX <= left_head_X + 10'd24)) ||
+        ((DrawX >= right_head_X - 10'd24) && (DrawX <= right_head_X + 10'd24))) &&
+        (DrawY >= 10'd289) && (DrawY <= 10'd386);
+
+            beam_pixel =
+                (DrawX >= 10'd233) && (DrawX <= 10'd639) &&
+                (DrawY >= 10'd289) && (DrawY <= 10'd386);
+
+            beam_collision =
+                (int'(BallY) + int'(Ball_size) >= 289) &&
+                (int'(BallY) - int'(Ball_size) <= 386);
+        end
+
+        default: begin
+            head_pixel     = 1'b0;
+            beam_pixel     = 1'b0;
+            beam_collision = 1'b0;
+        end
+    endcase
+end
+
+assign head_on  = heads_visible && head_pixel;
+assign beam_on  = beam_active && beam_pixel;
+assign beam_hit = beam_active && beam_collision;
 
 
      /* 
-     New Ball: Generates (pixelated) circle by using the standard circle formula.  Note that while 
-     this single line is quite powerful descriptively, it causes the synthesis tool to use up three
+     Generates (pixelated) circle by using the standard circle formula. This causes the synthesis tool to use up three
      of the 120 available multipliers on the chip!  Since the multiplicants are required to be signed,
-	  we have to first cast them from logic to int (signed by default) before they are multiplied). */
-	  
+	we have to first cast them from logic to int (signed by default) before they are multiplied). */	  
     int DistX, DistY, Size;
     assign DistX = DrawX - BallX;
     assign DistY = DrawY - BallY;
@@ -121,17 +207,16 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
      end 
   
 /*  
-Creates the square arena by checking if drawX and drawY are currently inside the four walls of the arena we define.  
+Creates the square arena by checking if the current pixel is inside the four walls of the arena we define.  
   
-Arena Square Size is roughly 165 x 165 pixels  
+Arena Outer Square Size is roughly 165 x 165 pixels while the inner is 157 x 157
 Outer Square Dimensions:   
-  X:[238:402]
-  Y:[226:390]
-Inner Square Dimensions:   
-  X: [242:398]
-  Y: [230:386]
+  X:[238,402]
+  Y:[226,390]
 
-If the current DrawX and DrawY are inside the range of the inner and outer square then draw a white pixel 
+Inner Square Dimensions:   
+  X: [242,398]
+  Y: [230,386]
 */     
     always_comb
     begin:arena_on_proc
@@ -143,7 +228,15 @@ else
      end 
 
 
-//Handle displaying the HP bar on the HUD underneath the arena. 
+/*Draws the player health bar under the arena by checking if the current pixel is inside the bar AND if the health bar is filled.
+
+Health bar dimensions: 92 pixels wide and 10 pixels tall. 
+X: [274,365]
+Y: [402,411]
+Each column of the health bar represents one health point. 
+
+health_filled measures the distance of the current pixel to the left edge of the bar to track loss of health. 
+*/
     always_comb
     begin: health_on_proc
     health_on = 1'b0; 
@@ -153,10 +246,16 @@ else
     end
 
 /*
-This block handles drawing attack #1 which is a bone wave the user must navigate through without touching the edges. 
-- The attack uses 8 pairs of bones, one on top of the arena and the other on the bottom, each spaced 24 pixels apart. 
-- Each bone is 8 pixels wide and the gap between each is a constant 44 pixels. 
+This creates all 8 different pairs of bones in attack 1 and creates two flags alongside. 
 
+- bone_on checks whether the current pixel is inside one of the bone rectangles. 
+- bone_hit checks the player's center + radius to detect collision with one of the bone pairs. 
+
+Every bone pair is 8 pixels wide and spaced 24 pixels apart from the next pair. 
+- gap_y sets how large the gap between each bone pair is. The top bone is determined by gap_y where gap_y - 23 is the top bone and gap_y + 23 is the bottom edge
+for a total 44 pixel gap. 
+
+For collision detection we determine the closest point to the player's center and check if that point is inside the radius of the player. 
 
 */    
 int pair_x, gap_y;
@@ -175,7 +274,6 @@ always_comb begin : bone_on_proc
     closestY = 0;   
   
     for (int i = 0; i < 8; i = i + 1) begin
-        // Each pair follows the leading pair by 24 pixels.
         pair_x = int'(BoneX) - i * 24;
         
 // Only recycle pairs after the initial entrance is complete.
@@ -183,7 +281,7 @@ if (wave_filled && pair_x < 234)
     pair_x = pair_x + 192;
     
         // Fixed gap heights create the wave.
-        case (i)
+    case (i)
     0: gap_y = 309;
     1: gap_y = 296;
     2: gap_y = 283;
@@ -245,11 +343,17 @@ endcase
     if ((distX * distX + distY * distY) <= (Size * Size))
         bone_hit = 1'b1;
 end
-    end //Loop end 
+    end  
 end   
-  
-//Flashing Collision Detection register logic
-// Flash during contact and for 12 frames after contact ends.
+
+/*
+This block uses the player_hit signal from the bone and beam attacks to control the player's flashing color behavior to indicate they were hit. 
+
+- flash_timer is reloaded to 30 every frame where a hit is recorded, and on frames where no hits are recorded it counts down to zero. 
+- flash_count counts up to 11 while a hit was recorded before resetting and setting flash_phase to high. 
+- flash_phase chooses the color during the flashing effect so that when set 1 = red and 0 = normal to flash between colors. 
+
+*/
 always_ff @(posedge frame_clk or posedge Reset) begin
     if (Reset) begin
         flash_timer <= 4'd0;
@@ -263,7 +367,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
         else if (flash_timer != 4'd0)
             flash_timer <= flash_timer - 4'd1;
 
-        // Switch color every 7 frames while feedback is active.
+       
         if (player_hit || (flash_timer != 4'd0)) begin
             if (flash_count == 4'd11) begin
                 flash_count <= 4'd0;
@@ -280,7 +384,9 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     end
 end  
 
-//Handle updating player health 
+//Handle updating player health by resetting the base health to 92. If any frame reports contact with an attack we subtract by 1 hp. 
+// A short cool down is introduced as well. Each point lost removes one of the yellow columns in the health bar. 
+
 always_ff @(posedge frame_clk or posedge Reset) begin
 if (Reset) begin
     player_hp  <= 7'd92;
@@ -303,32 +409,33 @@ end
 
 end
 
-//Counter to time how long the first attack pattern should last. 
+
 always_ff @(posedge frame_clk or posedge Reset) begin
-if (Reset) begin
-    attack1_frames <= 10'b0; 
+    if (Reset)
+        attack1_frames <= 10'd0;
+    else if (attack_started && !stop_bone_recycle)
+        attack1_frames <= attack1_frames + 10'd1;
 end
 
-else if (attack_started && !stop_bone_recycle) begin
-attack1_frames <= attack1_frames + 1; 
-end
-end
+/*
+This includes the timing sequenece of the first attack 
+attack1_frames begins at zero and increases once per frame while attack_start is asserted.
 
-//Handle timing of events in second attack pattern. 
+*/
 always_ff @(posedge frame_clk or posedge Reset) begin
-if (Reset) begin
-minion_fly_timer <= 6'b0; 
-end 
-
-else if (stop_bone_recycle && BoneX >= 10'd426)begin 
-    if(minion_fly_timer < 5'd24)begin
-    minion_fly_timer <= minion_fly_timer + 6'd1; 
+    if (Reset) begin
+        minion_fly_timer <= 7'd0;
+        beam_volley <= 2'd0;
     end
-    else if(BoneX>=10'd567 && minion_fly_timer<6'd62)begin
-    minion_fly_timer <= minion_fly_timer + 5'd1; 
-
+    else if (heads_visible) begin
+        if (minion_fly_timer == beam_end_frame - 7'd1) begin
+            minion_fly_timer <= 7'd0;
+            beam_volley <= beam_volley + 2'd1;
+        end
+        else if ((minion_fly_timer < 7'd24) || (BoneX >= 10'd567)) begin
+            minion_fly_timer <= minion_fly_timer + 7'd1;
+        end
     end
-end
 end
 
 
