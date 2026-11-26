@@ -50,6 +50,17 @@ module mb_usb_hdmi_top(
     logic reset_ah;
     logic wave_filled;
     logic stop_bone_recycle;
+    logic slam_fling, slam_at_wall, slam_warning, slam_spikes, slam_done;
+    logic slam_intro_done;
+    logic [1:0] slam_direction;
+
+    // Record the opening slam once so the rest of the fight can start.
+    always_ff @(posedge vsync or posedge reset_ah) begin
+        if (reset_ah)
+            slam_intro_done <= 1'b0;
+        else if (slam_done)
+            slam_intro_done <= 1'b1;
+    end
     assign reset_ah = reset_rtl_0;
     
     
@@ -135,6 +146,19 @@ module mb_usb_hdmi_top(
     );
 
     
+    wall_slam wall_slam_instance (
+        .frame_clk(vsync),
+        .Reset(reset_ah),
+        .start(attack_started && !slam_intro_done && !slam_done),
+        .start_direction(2'd0),
+        .at_wall(slam_at_wall),
+        .direction(slam_direction),
+        .fling(slam_fling),
+        .warning(slam_warning),
+        .spikes(slam_spikes),
+        .done(slam_done)
+    );
+
     //Ball Module 
     ball ball_instance(
         .Reset(reset_ah),
@@ -142,7 +166,10 @@ module mb_usb_hdmi_top(
         .keycode(keycode0_gpio),                
         .BallX(ballxsig),
         .BallY(ballysig),
-        .BallS(ballsizesig)
+        .BallS(ballsizesig),
+        .slam_fling(slam_fling),
+        .slam_direction(slam_direction),
+        .slam_at_wall(slam_at_wall)
     );
 
     //Bone Module (Attack #1) T
@@ -153,7 +180,8 @@ module mb_usb_hdmi_top(
     .BoneX(bonexsig),
     .attack_started(attack_started),
     .stop_bone_recycle(stop_bone_recycle),
-    .wave_filled(wave_filled)
+    .wave_filled(wave_filled),
+    .start_bone_wave(slam_intro_done)
 ); 
 
 
@@ -167,7 +195,10 @@ module mb_usb_hdmi_top(
         .Ball_size(ballsizesig),
         .Red(red),
         .Green(green),
-        .attack_started(attack_started),
+        .attack_started(attack_started && slam_intro_done),
+        .slam_direction(slam_direction),
+        .slam_warning(slam_warning),
+        .slam_spikes(slam_spikes),
         .wave_filled(wave_filled),
         .Blue(blue),
         .Reset(reset_ah),

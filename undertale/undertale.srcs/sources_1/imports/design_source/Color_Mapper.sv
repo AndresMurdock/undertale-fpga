@@ -21,6 +21,8 @@ Color Mapper has three different jobs:
 
 module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size, BoneX,
                        input  logic attack_started, wave_filled, frame_clk, Reset, 
+                       input logic [1:0] slam_direction,
+                       input logic slam_warning, slam_spikes,
                        output logic [3:0]  Red, Green, Blue, 
                        output logic stop_bone_recycle);
 
@@ -44,6 +46,13 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic [5:0] offset;
     logic beam_on, beam_active; 
     logic beam_hit, bone_hit;
+    logic slam_warning_on, slam_spikes_on, slam_tooth_on, slam_hit;
+    logic inside_slam_arena, slam_side_edge;
+    logic [9:0] draw_wall_depth, ball_wall_depth;
+    localparam [9:0] SLAM_SPIKE_DEPTH = 10'd52;
+    localparam [9:0] SLAM_SPIKE_LAST_ROW = SLAM_SPIKE_DEPTH - 10'd1;
+    logic [2:0] slam_column;
+    logic [2:0] slam_tip_row;
     logic [1:0] beam_volley;
     logic [6:0] beam_fire_frame, beam_end_frame;
     logic first_head_on, first_beam_on, first_beam_hit;
@@ -107,13 +116,74 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 );
 
 //  beam collision detection
-   assign player_hit = bone_hit || beam_hit;
+   assign player_hit = bone_hit || beam_hit || slam_hit;
    assign first_beam_hit = (
     ((int'(BallY) + int'(Ball_size) >= 238) && (int'(BallY) - int'(Ball_size) <= 286)) ||
     ((int'(BallY) + int'(Ball_size) >= 330) && (int'(BallY) - int'(Ball_size) <= 378)) ||
     ((int'(BallX) + int'(Ball_size) >= 250) && (int'(BallX) - int'(Ball_size) <= 298)) ||
     ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
 );
+
+// Wall bones have two rounded tips and a straight four-pixel shaft.
+function automatic logic bone_shape(input logic [2:0] column, input logic [2:0] tip_row);
+    case (tip_row)
+        3'd0: bone_shape = (column >= 3'd1 && column <= 3'd2) ||
+                          (column >= 3'd5 && column <= 3'd6);
+        3'd1, 3'd2, 3'd3: bone_shape = (column >= 3'd1 && column <= 3'd6);
+        default: bone_shape = (column >= 3'd2 && column <= 3'd5);
+    endcase
+endfunction
+
+// Measure depth inward from the selected wall. The warning and spikes
+// share this strip, which keeps the visible danger area and hit check aligned.
+always_comb begin
+    draw_wall_depth = 10'd0;
+    ball_wall_depth = 10'd0;
+
+    if (slam_direction == 2'd0 || slam_direction == 2'd1) begin
+        slam_column = DrawX[2:0] - 3'd2;
+        slam_side_edge = (DrawX <= 10'd243 || DrawX >= 10'd397);
+    end
+    else begin
+        slam_column = DrawY[2:0] - 3'd6;
+        slam_side_edge = (DrawY <= 10'd231 || DrawY >= 10'd385);
+    end
+
+    case (slam_direction)
+        2'd0: begin // Down
+            draw_wall_depth = 10'd386 - DrawY;
+            ball_wall_depth = 10'd386 - BallY;
+        end
+        2'd1: begin // Up
+            draw_wall_depth = DrawY - 10'd230;
+            ball_wall_depth = BallY - 10'd230;
+        end
+        2'd2: begin // Left
+            draw_wall_depth = DrawX - 10'd242;
+            ball_wall_depth = BallX - 10'd242;
+        end
+        2'd3: begin // Right
+            draw_wall_depth = 10'd398 - DrawX;
+            ball_wall_depth = 10'd398 - BallX;
+        end
+        default: begin end
+    endcase
+end
+
+assign inside_slam_arena = (DrawX >= 10'd242 && DrawX <= 10'd398) &&
+                           (DrawY >= 10'd230 && DrawY <= 10'd386);
+assign slam_warning_on = slam_warning && inside_slam_arena &&
+                        (draw_wall_depth < SLAM_SPIKE_DEPTH) &&
+                        (draw_wall_depth < 10'd2 ||
+                         draw_wall_depth >= SLAM_SPIKE_DEPTH - 10'd2 || slam_side_edge);
+assign slam_spikes_on = slam_spikes && inside_slam_arena &&
+                       (draw_wall_depth < SLAM_SPIKE_DEPTH);
+// Use the four rows nearest the tip for the cap, then repeat the shaft.
+assign slam_tip_row = (draw_wall_depth >= SLAM_SPIKE_LAST_ROW - 10'd3)
+                    ? SLAM_SPIKE_LAST_ROW[2:0] - draw_wall_depth[2:0] : 3'd4;
+assign slam_tooth_on = slam_spikes_on && bone_shape(slam_column, slam_tip_row);
+assign slam_hit = slam_spikes &&
+                  ({1'b0, ball_wall_depth} <= {1'b0, SLAM_SPIKE_LAST_ROW} + {1'b0, Ball_size});
 
 // Both diagonals pass through the arena center at (320, 308).
 assign draw_diag_right = $signed({2'b00, DrawY}) -
@@ -147,7 +217,7 @@ always_comb begin
 
             beam_pixel =
                 (DrawX <= 10'd639) &&
-                (DrawY >= 10'd221) && (DrawY <= 10'd479) &&
+                (DrawY >= 10'd221) && (DrawY <= 10'd395) &&
                 (((draw_diag_right >= -12'sd24) &&
                   (draw_diag_right <=  12'sd24)) ||
                  ((draw_diag_left  >= -12'sd24) &&
@@ -168,7 +238,7 @@ always_comb begin
         (DrawY >= 10'd289) && (DrawY <= 10'd386);
 
             beam_pixel =
-                (DrawX >= 10'd233) && (DrawX <= 10'd639) &&
+                (DrawX >= 10'd233) && (DrawX <= 10'd407) &&
                 (DrawY >= 10'd289) && (DrawY <= 10'd386);
 
             beam_collision =
@@ -495,6 +565,18 @@ end
         Blue  = 4'hb;
         end
     end 
+
+    else if (slam_warning_on) begin
+        Red = 4'hf;
+        Green = 4'h0;
+        Blue = 4'h0;
+    end
+
+    else if (slam_tooth_on) begin
+        Red = 4'hf;
+        Green = 4'hf;
+        Blue = 4'hf;
+    end
 
     else if(beam_on)begin
     Red   = 4'hf;

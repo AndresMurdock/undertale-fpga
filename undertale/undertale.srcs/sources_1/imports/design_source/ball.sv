@@ -34,6 +34,9 @@ module  ball
     input  logic        Reset,          
     input  logic        frame_clk,  // Every rising edge is when position is updated. 
     input logic [31:0]  keycode,
+    input logic         slam_fling,
+    input logic [1:0]   slam_direction,
+    output logic        slam_at_wall,
     output logic [9:0]  BallX, 
     output logic [9:0]  BallY, 
     output logic [9:0]  BallS 
@@ -83,6 +86,19 @@ if (w_pressed && !s_pressed)
 else if (s_pressed && !w_pressed)
     Ball_Y_Motion_next = Ball_Y_Step; 
            
+    // Override WASD while the wall attack moves the player.
+    if (slam_fling) begin
+        Ball_X_Motion_next = 10'd0;
+        Ball_Y_Motion_next = 10'd0;
+
+        case (slam_direction)
+            2'd0: Ball_Y_Motion_next = 10'd12;
+            2'd1: Ball_Y_Motion_next = -10'd12;
+            2'd2: Ball_X_Motion_next = -10'd12;
+            2'd3: Ball_X_Motion_next = 10'd12;
+        endcase
+    end
+
         // Calculate the ball coordinates for the next frame using the current coordinates + step size. 
         Ball_X_next = BallX + Ball_X_Motion_next;
         Ball_Y_next = BallY + Ball_Y_Motion_next;
@@ -102,6 +118,16 @@ else if (s_pressed && !w_pressed)
 
 
 
+
+    always_comb begin
+        case (slam_direction)
+            2'd0: slam_at_wall = (BallY == Ball_Y_Max - BallS);
+            2'd1: slam_at_wall = (BallY == Ball_Y_Min + BallS);
+            2'd2: slam_at_wall = (BallX == Ball_X_Min + BallS);
+            2'd3: slam_at_wall = (BallX == Ball_X_Max - BallS);
+            default: slam_at_wall = 1'b0;
+        endcase
+    end
 
     assign BallS = 6;  // default ball size to 6 
     
