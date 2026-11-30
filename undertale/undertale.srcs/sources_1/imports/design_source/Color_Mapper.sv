@@ -60,6 +60,19 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic signed [11:0] draw_diag_right, draw_diag_left;
     logic signed [11:0] ball_diag_right, ball_diag_left;
 
+    //Arena resizing signals
+    logic [4:0] arena_expand_offset; //How far the arena has already expanded. 
+    logic [4:0] target_expand_offset; // What the final target offset is. 
+    logic request_expansion; 
+    logic [1:0] resize_counter;  //Used to space out the animation
+
+
+
+
+
+
+
+
     //Attack 1 timing logic stops the bonewave after 300 frames, keeps track of if the attack is still going. 
     assign stop_bone_recycle = (attack1_frames >= 10'd300);
     assign attack1_active = attack_started && (BoneX < 10'd567);
@@ -123,6 +136,71 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     ((int'(BallX) + int'(Ball_size) >= 250) && (int'(BallX) - int'(Ball_size) <= 298)) ||
     ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
 );
+
+
+
+/*
+This block manages the resizing of arena from a square to a rectangle during different attack phases. 
+Attack Phases that require a rectangle arena can request an expansion, which will set the target offset to 20 pixels.   
+To animate the resizing, we need to update the horizontal bounds by changing them gradually.
+
+- arena_expand_offset measures how far we've currently expanded. 
+- targed_expand_offset is the final distance we want to expand to. 
+- resize_counter is used for timing the animation of the borders changing
+*/
+
+always_comb begin
+    target_expand_offset = 5'd0; //Defaults
+     
+
+    if(request_expansion) begin
+        target_expand_offset = 5'd20; 
+    end
+
+end
+
+
+always_ff @(posedge frame_clk or posedge Reset) begin
+if(Reset)begin
+    arena_expand_offset <= 5'd0; 
+    resize_counter <= 2'd0; 
+end
+
+//Target reached so hold that value and reset the counter. 
+else if(arena_expand_offset == target_expand_offset)begin
+    arena_expand_offset <= target_expand_offset; 
+     resize_counter <= 2'd0;
+end
+
+//If the target hasn't been reached, update the animation every other frame. 
+else if(arena_expand_offset != target_expand_offset && resize_counter == 2'd2)begin
+    resize_counter <= 2'd0;    
+
+    if(arena_expand_offset < target_expand_offset)begin
+    arena_expand_offset <= arena_expand_offset + 1;
+    end
+
+    else begin
+    arena_expand_offset <= arena_expand_offset - 1;
+    end
+end
+
+else begin  
+resize_counter <= resize_counter +1; 
+end
+
+
+
+end
+
+
+
+
+
+
+
+
+
 
 // Wall bones have two rounded tips and a straight four-pixel shaft.
 function automatic logic bone_shape(input logic [2:0] column, input logic [2:0] tip_row);
@@ -290,8 +368,8 @@ Inner Square Dimensions:
 */     
     always_comb
     begin:arena_on_proc
-    if ((DrawX >= 238 && DrawX <= 402) && (DrawY >= 226 && DrawY <= 390) && //Inside the outer square? If yes, is it outside the inner square? If so -> part of the border. 
-        (DrawX < 242 || DrawX > 398 ||  DrawY < 230 || DrawY > 386))
+    if ((DrawX >= 238-arena_expand_offset && DrawX <= 402+arena_expand_offset) && (DrawY >= 226 && DrawY <= 390) && //Inside the outer square? If yes, is it outside the inner square? If so -> part of the border. 
+        (DrawX < 242-arena_expand_offset || DrawX > 398+arena_expand_offset ||  DrawY < 230 || DrawY > 386))
     arena_on = 1'b1;
 else
     arena_on = 1'b0;
@@ -496,11 +574,16 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     if (Reset) begin
         minion_fly_timer <= 7'd0;
         beam_volley <= 2'd0;
+        request_expansion <= 1'b0; 
+    
     end
     else if (heads_visible) begin
         if (minion_fly_timer == beam_end_frame - 7'd1) begin
             minion_fly_timer <= 7'd0;
             beam_volley <= beam_volley + 2'd1;
+            if(beam_volley == 2'd2)begin
+            request_expansion <= 1'b1; 
+            end
         end
         else if ((minion_fly_timer < 7'd24) || (BoneX >= 10'd567)) begin
             minion_fly_timer <= minion_fly_timer + 7'd1;
