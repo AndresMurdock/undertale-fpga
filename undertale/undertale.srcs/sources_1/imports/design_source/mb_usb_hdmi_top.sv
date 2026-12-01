@@ -147,7 +147,7 @@ module mb_usb_hdmi_top(
         .TMDS_DATA_N(hdmi_tmds_data_n)          
     );
 
-    
+        //Wall Slam attack 
     wall_slam wall_slam_instance (
         .frame_clk(vsync),
         .Reset(reset_ah),
@@ -174,6 +174,7 @@ module mb_usb_hdmi_top(
         .slam_fling(slam_fling),
         .slam_direction(slam_direction),
         .attack3_resizing(attack3_resizing),
+        .attack3_active(attack3_active),
         .slam_at_wall(slam_at_wall)
     );
 

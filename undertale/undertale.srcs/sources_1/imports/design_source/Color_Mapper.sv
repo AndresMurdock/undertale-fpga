@@ -67,7 +67,8 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic request_expansion; 
     logic [1:0] resize_counter;  //Used to space out the animation
     assign attack3_resizing = request_expansion && (arena_expand_offset != target_expand_offset);
-
+    assign attack3_active = request_expansion && (arena_expand_offset == target_expand_offset);
+    
 
 
 
