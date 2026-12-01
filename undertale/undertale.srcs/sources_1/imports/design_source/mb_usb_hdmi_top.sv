@@ -52,7 +52,9 @@ module mb_usb_hdmi_top(
     logic stop_bone_recycle;
     logic slam_fling, slam_at_wall, slam_warning, slam_spikes, slam_done;
     logic slam_intro_done;
+    logic attack3_resizing, attack3_active;
     logic [1:0] slam_direction;
+    logic [5:0] arena_expand_offset, arena_top_offset;
 
     // Record the opening slam once so the rest of the fight can start.
     always_ff @(posedge vsync or posedge reset_ah) begin
@@ -167,8 +169,11 @@ module mb_usb_hdmi_top(
         .BallX(ballxsig),
         .BallY(ballysig),
         .BallS(ballsizesig),
+        .arena_expand_offset(arena_expand_offset),
+        .arena_top_offset(arena_top_offset),
         .slam_fling(slam_fling),
         .slam_direction(slam_direction),
+        .attack3_resizing(attack3_resizing),
         .slam_at_wall(slam_at_wall)
     );
 
@@ -193,6 +198,8 @@ module mb_usb_hdmi_top(
         .DrawX(drawX),
         .DrawY(drawY),
         .Ball_size(ballsizesig),
+        .arena_expand_offset(arena_expand_offset),
+        .arena_top_offset(arena_top_offset),
         .Red(red),
         .Green(green),
         .attack_started(attack_started && slam_intro_done),
@@ -203,6 +210,8 @@ module mb_usb_hdmi_top(
         .Blue(blue),
         .Reset(reset_ah),
         .stop_bone_recycle(stop_bone_recycle),
+        .attack3_resizing(attack3_resizing),
+        .attack3_active(attack3_active), 
         .frame_clk(vsync)
     );   
     

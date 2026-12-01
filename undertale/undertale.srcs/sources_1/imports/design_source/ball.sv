@@ -33,13 +33,17 @@ module  ball
 ( 
     input  logic        Reset,          
     input  logic        frame_clk,  // Every rising edge is when position is updated. 
-    input logic [31:0]  keycode,
+    input logic[31:0]  keycode,
+    input logic[5:0]   arena_expand_offset,
+    input logic[5:0]   arena_top_offset,
     input logic         slam_fling,
-    input logic [1:0]   slam_direction,
+    input logic[1:0]   slam_direction,
+    input logic         attack3_resizing,
+    input logic         attack3_active, 
     output logic        slam_at_wall,
-    output logic [9:0]  BallX, 
-    output logic [9:0]  BallY, 
-    output logic [9:0]  BallS 
+    output logic[9:0]  BallX, 
+    output logic[9:0]  BallY, 
+    output logic[9:0]  BallS 
 );
     
 
@@ -63,6 +67,12 @@ module  ball
     //These are the NEXT calculated coordinates of the center of the ball on the next rising edge. 
     logic [9:0] Ball_X_next;
     logic [9:0] Ball_Y_next;
+
+    //Attack 3 signals
+    logic signed [7:0] jump_height, jump_speed;
+    logic signed [8:0] next_height; 
+    logic signed [7:0] effective_speed;
+
 
     logic w_pressed, a_pressed, s_pressed, d_pressed;  
     always_comb begin
@@ -104,18 +114,16 @@ else if (s_pressed && !w_pressed)
         Ball_Y_next = BallY + Ball_Y_Motion_next;
 
         // make sure player can't leave arena and take radius size into account
-        if (Ball_X_next < Ball_X_Min + BallS)
-         Ball_X_next = Ball_X_Min + BallS;
-        else if (Ball_X_next > Ball_X_Max - BallS)
-        Ball_X_next = Ball_X_Max - BallS;
+        if (Ball_X_next < Ball_X_Min - arena_expand_offset + BallS)
+         Ball_X_next = Ball_X_Min - arena_expand_offset + BallS;
+        else if (Ball_X_next > Ball_X_Max + arena_expand_offset - BallS)
+        Ball_X_next = Ball_X_Max + arena_expand_offset - BallS;
 
-        if (Ball_Y_next < Ball_Y_Min + BallS)
-        Ball_Y_next = Ball_Y_Min + BallS;
+        if (Ball_Y_next < Ball_Y_Min + arena_top_offset + BallS)
+        Ball_Y_next = Ball_Y_Min + arena_top_offset + BallS;
         else if (Ball_Y_next > Ball_Y_Max - BallS)
         Ball_Y_next = Ball_Y_Max - BallS;     
        end
-
-
 
 
 
@@ -129,24 +137,86 @@ else if (s_pressed && !w_pressed)
         endcase
     end
 
-    assign BallS = 6;  // default ball size to 6 
+    assign BallS = 6;  // default ball size to 6    
     
-   
-    always_ff @(posedge frame_clk or posedge Reset)    begin: Move_Ball
+    //Attack 3 combinational logic for the step size at the current frame. 
+    always_comb begin
+    begin
+    if (!w_pressed && (jump_speed > 8'sd0))
+        effective_speed = -8'sd1;
+    else
+        effective_speed = jump_speed;
+    end
+    next_height = jump_height + effective_speed;
+end    
+    
+    always_ff @(posedge frame_clk or posedge Reset) begin: Move_Ball
         if (Reset)  
         begin          
 			BallY <= Ball_Y_Center;
 			BallX <= Ball_X_Center;
+            jump_speed <= 8'sd0; 
+            jump_height <= 8'sd0; 
         end
-        else 
+
+        else if (attack3_resizing)
+        begin
+            BallX <= Ball_X_Center;
+            BallY <= Ball_Y_Max - BallS;
+            jump_speed <= 8'sd0; 
+            jump_height <= 8'sd0;
+        end
+
+        /* Attack3 (bone pair jumping)
+        
+        This block handles the player's movement during the third attack by the boss where they must time jumps between moving bone pairs.
+        The player holds W to rise up to a max point and then unconditionally fall back to the floor before being able to rise again. 
+        I used signed logic signals instead of the typical unsigned to have access to both positive and negative values.
+
+        Relevant Signals: 
+        - jump_height is how far the current height of the ball is above the floor of the arena between 0 and 36. 
+        - jump_speed is how much to increase or decrease the height of the ball during the next frame (step size). 
+        - effective_speed is the speed used during the current frame. 
+        - next_height is the calculated next height after applying the step size to the current height. 
+        - BallY is the current center position of the ball on the Y axis.  
+        
+        */
+
+        else if (attack3_active) begin
+        BallX <= Ball_X_Center;     
+            // Ball is on the ground. If W pressed, immediately increase height by 8 pixels, set to 7 for next cases.  
+            if (jump_height == 8'sd0) begin
+                if (w_pressed) begin
+                jump_height <= 8'sd8;
+                jump_speed <= 8'sd7;
+                BallY <= Ball_Y_Max - BallS - 10'd8;
+                end
+            
+            else //Otherwise stay at floor
+            BallY <= Ball_Y_Max - BallS;
+            end
+
+            //Airborne and about to land. Reset height and speed. 
+            else if (next_height <= 9'sd0) begin
+            jump_height <= 8'sd0;
+            jump_speed <= 8'sd0;
+            BallY <= Ball_Y_Max - BallS;
+            end
+            
+            //Airborne and still above floor. Update current height, decrease the step size by 1, and then update Ball's position. 
+            else begin
+            jump_height <= next_height[7:0];
+            jump_speed <= effective_speed - 8'sd1;
+            BallY <= Ball_Y_Max - BallS - $unsigned(next_height);
+            end
+        end  
+    else 
         begin 
             BallY <= Ball_Y_next;  // Update ball position on the rising edge 
             BallX <= Ball_X_next;
 			
 		end  
-    end
+end
 
 
-    
-      
 endmodule

@@ -23,7 +23,9 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
                        input  logic attack_started, wave_filled, frame_clk, Reset, 
                        input logic [1:0] slam_direction,
                        input logic slam_warning, slam_spikes,
+                       output logic [5:0] arena_expand_offset, arena_top_offset,
                        output logic [3:0]  Red, Green, Blue, 
+                       output logic attack3_resizing, attack3_active, 
                        output logic stop_bone_recycle);
 
     //Display ball, arena, bone, health object flags. 
@@ -61,10 +63,10 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic signed [11:0] ball_diag_right, ball_diag_left;
 
     //Arena resizing signals
-    logic [4:0] arena_expand_offset; //How far the arena has already expanded. 
-    logic [4:0] target_expand_offset; // What the final target offset is. 
+    logic [5:0] target_expand_offset; // What the final target offset is.
     logic request_expansion; 
     logic [1:0] resize_counter;  //Used to space out the animation
+    assign attack3_resizing = request_expansion && (arena_expand_offset != target_expand_offset);
 
 
 
@@ -141,20 +143,23 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
 /*
 This block manages the resizing of arena from a square to a rectangle during different attack phases. 
-Attack Phases that require a rectangle arena can request an expansion, which will set the target offset to 20 pixels.   
+Attack Phases that require a rectangle arena can request an expansion, which will set the target offset to 40 pixels.
 To animate the resizing, we need to update the horizontal bounds by changing them gradually.
 
 - arena_expand_offset measures how far we've currently expanded. 
-- targed_expand_offset is the final distance we want to expand to. 
+- target_expand_offset is the final distance we want to expand to.
 - resize_counter is used for timing the animation of the borders changing
 */
 
+    //Lower the ceiling 3 pixels for every 2 pixels the sides move.
+    assign arena_top_offset = arena_expand_offset + (arena_expand_offset >> 1);
+
 always_comb begin
-    target_expand_offset = 5'd0; //Defaults
+    target_expand_offset = 6'd0; //Defaults
      
 
     if(request_expansion) begin
-        target_expand_offset = 5'd20; 
+        target_expand_offset = 6'd40;
     end
 
 end
@@ -162,7 +167,7 @@ end
 
 always_ff @(posedge frame_clk or posedge Reset) begin
 if(Reset)begin
-    arena_expand_offset <= 5'd0; 
+    arena_expand_offset <= 6'd0;
     resize_counter <= 2'd0; 
 end
 
@@ -172,16 +177,16 @@ else if(arena_expand_offset == target_expand_offset)begin
      resize_counter <= 2'd0;
 end
 
-//If the target hasn't been reached, update the animation every other frame. 
+//Move the walls every third frame while the arena is resizing.
 else if(arena_expand_offset != target_expand_offset && resize_counter == 2'd2)begin
     resize_counter <= 2'd0;    
 
     if(arena_expand_offset < target_expand_offset)begin
-    arena_expand_offset <= arena_expand_offset + 1;
+    arena_expand_offset <= arena_expand_offset + 6'd2;
     end
 
     else begin
-    arena_expand_offset <= arena_expand_offset - 1;
+    arena_expand_offset <= arena_expand_offset - 6'd2;
     end
 end
 
@@ -192,13 +197,6 @@ end
 
 
 end
-
-
-
-
-
-
-
 
 
 
@@ -368,8 +366,9 @@ Inner Square Dimensions:
 */     
     always_comb
     begin:arena_on_proc
-    if ((DrawX >= 238-arena_expand_offset && DrawX <= 402+arena_expand_offset) && (DrawY >= 226 && DrawY <= 390) && //Inside the outer square? If yes, is it outside the inner square? If so -> part of the border. 
-        (DrawX < 242-arena_expand_offset || DrawX > 398+arena_expand_offset ||  DrawY < 230 || DrawY > 386))
+    if ((DrawX >= 238-arena_expand_offset && DrawX <= 402+arena_expand_offset) &&
+        (DrawY >= 226+arena_top_offset && DrawY <= 390) &&
+        (DrawX < 242-arena_expand_offset || DrawX > 398+arena_expand_offset || DrawY < 230+arena_top_offset || DrawY > 386))
     arena_on = 1'b1;
 else
     arena_on = 1'b0;
@@ -635,7 +634,7 @@ end
         Blue = 4'hf;
         end 
  
-    else if (ball_on == 1'b1) begin
+    else if (ball_on == 1'b1 && !attack3_resizing) begin
     if ((player_hit || (flash_timer != 4'd0)) && flash_phase) begin
         Red   = 4'he;
         Green = 4'h0;
