@@ -69,9 +69,8 @@ module  ball
     logic [9:0] Ball_Y_next;
 
     //Attack 3 signals
-    logic signed [7:0] jump_height, jump_speed;
-    logic signed [8:0] next_height; 
-    logic signed [7:0] effective_speed;
+    logic signed [9:0] jump_height, jump_speed;
+    logic signed [9:0] next_height, effective_speed;
 
 
     logic w_pressed, a_pressed, s_pressed, d_pressed;  
@@ -141,14 +140,12 @@ else if (s_pressed && !w_pressed)
     
     //Attack 3 combinational logic for the step size at the current frame. 
     always_comb begin
-    begin
-    if (!w_pressed && (jump_speed > 8'sd0))
-        effective_speed = -8'sd1;
+    if (!w_pressed && (jump_speed > 10'sd0))
+    effective_speed = jump_speed - 10'sd3;
     else
-        effective_speed = jump_speed;
-    end
+    effective_speed = jump_speed;
     next_height = jump_height + effective_speed;
-end    
+    end    
     
     always_ff @(posedge frame_clk or posedge Reset) begin: Move_Ball
         if (Reset)  
@@ -185,11 +182,11 @@ end
         else if (attack3_active) begin
         BallX <= Ball_X_Center;     
             // Ball is on the ground. If W pressed, immediately increase height by 8 pixels, set to 7 for next cases.  
-            if (jump_height == 8'sd0) begin
+            if(jump_height == 8'sd0) begin
                 if (w_pressed) begin
-                jump_height <= 8'sd8;
-                jump_speed <= 8'sd7;
-                BallY <= Ball_Y_Max - BallS - 10'd8;
+                jump_height <= 10'sd22;     // Main changes to jump speed and height made here.
+                jump_speed <= 10'sd21;
+                BallY <= Ball_Y_Max - BallS - 10'd5;
                 end
             
             else //Otherwise stay at floor
@@ -197,7 +194,7 @@ end
             end
 
             //Airborne and about to land. Reset height and speed. 
-            else if (next_height <= 9'sd0) begin
+            else if(next_height <= 9'sd0) begin
             jump_height <= 8'sd0;
             jump_speed <= 8'sd0;
             BallY <= Ball_Y_Max - BallS;
@@ -205,18 +202,24 @@ end
             
             //Airborne and still above floor. Update current height, decrease the step size by 1, and then update Ball's position. 
             else begin
-            jump_height <= next_height[7:0];
-            jump_speed <= effective_speed - 8'sd1;
-            BallY <= Ball_Y_Max - BallS - $unsigned(next_height);
+            jump_height <= next_height;
+            if(w_pressed && (jump_speed > 10'sd0))
+            jump_speed <= effective_speed - 10'sd1;
+            else
+            jump_speed <= effective_speed - 10'sd2;
+            BallY <= Ball_Y_Max - BallS - next_height[9:2];
             end
         end  
-    else 
-        begin 
+
+            else 
+            begin 
             BallY <= Ball_Y_next;  // Update ball position on the rising edge 
-            BallX <= Ball_X_next;
-			
-		end  
-end
+            BallX <= Ball_X_next;	
+		    end  
+        
+        
+        
+        end
 
 
 endmodule

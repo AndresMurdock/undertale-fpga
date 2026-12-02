@@ -626,7 +626,7 @@ Bone_Cross_Jump from_left1 (
 .from_left(1'b1),
 .top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
 .speed(4'd4),
-.top_y(10'd331), .bottom_y(10'd367),
+.top_y(10'd348), .bottom_y(10'd375),
 .busy(busy_left1), .done(done_left1), .top_on(top_on_left1), .bottom_on(bottom_on_left1), .top_blue_on(top_blue_on_left1), .bottom_blue_on(bottom_blue_on_left1),
 .bone_x(bone_x_left1), .top_y_on(top_y_on_left1), .bottom_y_on(bottom_y_on_left1)
 );
@@ -639,7 +639,7 @@ Bone_Cross_Jump from_right1 (
 .from_left(1'b0),
 .top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
 .speed(4'd4),
-.top_y(10'd331), .bottom_y(10'd367),
+.top_y(10'd348), .bottom_y(10'd375),
 .busy(busy_right1), .done(done_right1), .top_on(top_on_right1), .bottom_on(bottom_on_right1), .top_blue_on(top_blue_on_right1), .bottom_blue_on(bottom_blue_on_right1),
 .bone_x(bone_x_right1), .top_y_on(top_y_on_right1), .bottom_y_on(bottom_y_on_right1)
 );
@@ -651,7 +651,7 @@ Bone_Cross_Jump from_left2 (
 .from_left(1'b1),
 .top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
 .speed(4'd4),
-.top_y(10'd331), .bottom_y(10'd367),
+.top_y(10'd348), .bottom_y(10'd375),
 .busy(busy_left2), .done(),
 .top_on(top_on_left2), .bottom_on(bottom_on_left2),
 .top_blue_on(), .bottom_blue_on(),
@@ -665,7 +665,7 @@ Bone_Cross_Jump from_right2 (
 .from_left(1'b0),
 .top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
 .speed(4'd4),
-.top_y(10'd331), .bottom_y(10'd367),
+.top_y(10'd348), .bottom_y(10'd375),
 .busy(busy_right2), .done(),
 .top_on(top_on_right2), .bottom_on(bottom_on_right2),
 .top_blue_on(), .bottom_blue_on(),
@@ -681,7 +681,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     else if (attack3_active) begin
         if (start || start2) begin
             jump_count <= jump_count + 4'd1;
-            jump_wait <= 6'd33;
+            jump_wait <= 6'd43;
         end
         else if (jump_wait!= 6'd0) begin
             jump_wait <= jump_wait - 6'd1;
