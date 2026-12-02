@@ -67,13 +67,28 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic request_expansion; 
     logic [1:0] resize_counter;  //Used to space out the animation
     assign attack3_resizing = request_expansion && (arena_expand_offset != target_expand_offset);
-    assign attack3_active = request_expansion && (arena_expand_offset == target_expand_offset);
     
 
+    //Attack3 instance output signals. 
+    logic start, start2, jump_bone_on, jump_bone_hit;
+    logic launch_pair, attack3_done;
+    assign attack3_active = request_expansion && (arena_expand_offset==target_expand_offset) && !attack3_done;
+    logic [3:0] jump_count;
+    logic [5:0] jump_wait;
 
+    //First pair
+    logic busy_left1, done_left1, top_on_left1, bottom_on_left1, top_blue_on_left1, bottom_blue_on_left1;
+    logic [9:0] bone_x_left1, top_y_on_left1, bottom_y_on_left1; 
 
+    logic busy_right1, done_right1, top_on_right1, bottom_on_right1, top_blue_on_right1, bottom_blue_on_right1;
+    logic [9:0] bone_x_right1, top_y_on_right1, bottom_y_on_right1; 
+    
+    //Second pair 
+    logic busy_left2, top_on_left2, bottom_on_left2;
+    logic [9:0] bone_x_left2, top_y_on_left2, bottom_y_on_left2;
 
-
+    logic busy_right2, top_on_right2, bottom_on_right2;
+    logic [9:0] bone_x_right2, top_y_on_right2, bottom_y_on_right2;
 
 
     //Attack 1 timing logic stops the bonewave after 300 frames, keeps track of if the attack is still going. 
@@ -131,14 +146,25 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
      (DrawY <= 10'd395))
 );
 
-//  beam collision detection
-   assign player_hit = bone_hit || beam_hit || slam_hit;
+
+assign player_hit = bone_hit || beam_hit || slam_hit || jump_bone_hit;
+
+   //  beam collision detection
    assign first_beam_hit = (
     ((int'(BallY) + int'(Ball_size) >= 238) && (int'(BallY) - int'(Ball_size) <= 286)) ||
     ((int'(BallY) + int'(Ball_size) >= 330) && (int'(BallY) - int'(Ball_size) <= 378)) ||
     ((int'(BallX) + int'(Ball_size) >= 250) && (int'(BallX) - int'(Ball_size) <= 298)) ||
     ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
 );
+
+//attack3 assignments. 
+assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
+assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
+assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
+
+
+
+
 
 
 
@@ -592,6 +618,208 @@ always_ff @(posedge frame_clk or posedge Reset) begin
 end
 
 
+//Attack3 Bone cross jump instances. 
+Bone_Cross_Jump from_left1 (
+.frame_clk(frame_clk),
+.Reset(Reset), 
+.start(start), 
+.from_left(1'b1),
+.top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
+.speed(4'd4),
+.top_y(10'd331), .bottom_y(10'd367),
+.busy(busy_left1), .done(done_left1), .top_on(top_on_left1), .bottom_on(bottom_on_left1), .top_blue_on(top_blue_on_left1), .bottom_blue_on(bottom_blue_on_left1),
+.bone_x(bone_x_left1), .top_y_on(top_y_on_left1), .bottom_y_on(bottom_y_on_left1)
+);
+
+
+Bone_Cross_Jump from_right1 (
+.frame_clk(frame_clk),
+.Reset(Reset), 
+.start(start), 
+.from_left(1'b0),
+.top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
+.speed(4'd4),
+.top_y(10'd331), .bottom_y(10'd367),
+.busy(busy_right1), .done(done_right1), .top_on(top_on_right1), .bottom_on(bottom_on_right1), .top_blue_on(top_blue_on_right1), .bottom_blue_on(bottom_blue_on_right1),
+.bone_x(bone_x_right1), .top_y_on(top_y_on_right1), .bottom_y_on(bottom_y_on_right1)
+);
+
+Bone_Cross_Jump from_left2 (
+.frame_clk(frame_clk),
+.Reset(Reset),
+.start(start2),
+.from_left(1'b1),
+.top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
+.speed(4'd4),
+.top_y(10'd331), .bottom_y(10'd367),
+.busy(busy_left2), .done(),
+.top_on(top_on_left2), .bottom_on(bottom_on_left2),
+.top_blue_on(), .bottom_blue_on(),
+.bone_x(bone_x_left2), .top_y_on(top_y_on_left2), .bottom_y_on(bottom_y_on_left2)
+);
+
+Bone_Cross_Jump from_right2 (
+.frame_clk(frame_clk),
+.Reset(Reset),
+.start(start2),
+.from_left(1'b0),
+.top_ena(1'b1), .bottom_ena(1'b1), .top_blue(1'b0), .bottom_blue(1'b0),
+.speed(4'd4),
+.top_y(10'd331), .bottom_y(10'd367),
+.busy(busy_right2), .done(),
+.top_on(top_on_right2), .bottom_on(bottom_on_right2),
+.top_blue_on(), .bottom_blue_on(),
+.bone_x(bone_x_right2), .top_y_on(top_y_on_right2), .bottom_y_on(bottom_y_on_right2)
+);
+
+always_ff @(posedge frame_clk or posedge Reset) begin
+    if(Reset) begin
+    jump_count <= 4'd0;
+    jump_wait <= 6'd0;
+    attack3_done <= 1'b0;
+    end
+    else if (attack3_active) begin
+        if (start || start2) begin
+            jump_count <= jump_count + 4'd1;
+            jump_wait <= 6'd33;
+        end
+        else if (jump_wait!= 6'd0) begin
+            jump_wait <= jump_wait - 6'd1;
+        end
+
+        //End the attack after the eighth pair has left the arena.
+        if (jump_count == 4'd8 && !busy_left1 && !busy_right1 &&!busy_left2 && !busy_right2)
+            attack3_done <= 1'b1;
+        end
+end
+
+
+// Attack3 collision detection (AI Assisted)
+always_comb begin : jump_bone_proc
+    logic col_busy, top_ena, bottom_ena, seg_ena;
+    int col_x, top_y, bottom_y;
+    int arena_l, arena_r, arena_t;
+    int bone_l, bone_r, bone_t, bone_b;
+    int closest_x, closest_y, dx, dy;
+
+    jump_bone_on = 1'b0;
+    jump_bone_hit = 1'b0;
+
+    arena_l = 242 - int'(arena_expand_offset);
+    arena_r = 398 + int'(arena_expand_offset);
+    arena_t = 230 + int'(arena_top_offset);
+
+    for (int i = 0; i < 4; i = i + 1) begin
+        if (i == 0) begin
+            col_busy = busy_left1;
+            col_x = int'(bone_x_left1);
+            top_ena = top_on_left1;
+            bottom_ena = bottom_on_left1;
+            top_y = int'(top_y_on_left1);
+            bottom_y = int'(bottom_y_on_left1);
+        end
+        else if(i==1)begin
+            col_busy = busy_right1;
+            col_x = int'(bone_x_right1);
+            top_ena = top_on_right1;
+            bottom_ena = bottom_on_right1;
+            top_y = int'(top_y_on_right1);
+            bottom_y = int'(bottom_y_on_right1);
+        end
+        else if (i == 2) begin
+            col_busy = busy_left2;
+            col_x = int'(bone_x_left2);
+            top_ena = top_on_left2;
+            bottom_ena = bottom_on_left2;
+            top_y = int'(top_y_on_left2);
+            bottom_y = int'(bottom_y_on_left2);
+        end
+        else begin
+            col_busy = busy_right2;
+            col_x = int'(bone_x_right2);
+            top_ena = top_on_right2;
+            bottom_ena = bottom_on_right2;
+            top_y = int'(top_y_on_right2);
+            bottom_y = int'(bottom_y_on_right2);
+        end
+
+        //Make the bone 9 pixels wide and clip it to the arena.
+        bone_l = col_x - 4;
+        bone_r = col_x + 4;
+        if (bone_l < arena_l)
+            bone_l = arena_l;
+        if (bone_r > arena_r)
+            bone_r = arena_r;
+
+        //Top and bottom bones share the same X position.
+        closest_x = int'(BallX);
+        if (closest_x < bone_l)
+            closest_x = bone_l;
+        else if (closest_x > bone_r)
+            closest_x = bone_r;
+        dx = int'(BallX) - closest_x;
+
+        for (int j = 0; j < 2; j = j + 1) begin
+            if (j == 0) begin
+                seg_ena = top_ena;
+                bone_t = arena_t;
+                bone_b = top_y;
+            end
+            else begin
+                seg_ena = bottom_ena;
+                bone_t = bottom_y;
+                bone_b = 386;
+            end
+
+            if (bone_t < arena_t)
+                bone_t = arena_t;
+            if (bone_b > 386)
+                bone_b = 386;
+
+            closest_y = int'(BallY);
+            if (closest_y < bone_t)
+                closest_y = bone_t;
+            else if (closest_y > bone_b)
+                closest_y = bone_b;
+            dy = int'(BallY) - closest_y;
+
+            if (col_busy && seg_ena && bone_l <= bone_r && bone_t <= bone_b) begin
+                if ((int'(DrawX) >= bone_l && int'(DrawX) <= bone_r) &&
+                    (int'(DrawY) >= bone_t && int'(DrawY) <= bone_b))
+                    jump_bone_on = 1'b1;
+                    //Same circular hitbox for a ball with a radius of 6 pixels.
+            case (dx)
+            0:
+        if (dy >= -6 && dy <= 6)
+            jump_bone_hit = 1'b1;
+            -3, -2, -1, 1, 2, 3:
+        if (dy >= -5 && dy <= 5)
+            jump_bone_hit = 1'b1;
+            -4, 4:
+        if (dy >= -4 && dy <= 4)
+            jump_bone_hit = 1'b1;
+            -5, 5:
+        if (dy >= -3 && dy <= 3)
+            jump_bone_hit = 1'b1;
+            -6, 6:
+        if (dy == 0)
+            jump_bone_hit = 1'b1;
+        default: begin end
+endcase
+                
+                    
+            end
+        end
+    end
+end
+
+
+
+
+
+
+
+
 
   
  // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, health bar, black background   
@@ -611,22 +839,24 @@ end
     Blue = 4'hf;
     end      
 
-    else if ((bone_on == 1'b1)) begin 
+    else if ((bone_on==1'b1)||(jump_bone_on==1'b1)) begin 
             Red = 4'hf;
             Green = 4'hf;
             Blue = 4'hf;
-        end
+    end
 
         else if(health_on) begin
-        Red   = 4'hf;
+        Red = 4'hf;
+        Blue  = 4'h0;
+
         if(health_fill)begin 
         Green = 4'hf; 
-            end
+        end
+
         else begin
         Green = 4'h0; 
-             end
-        Blue  = 4'h0;
-        end 
+        end
+    end 
 
 
     else if (arena_on) begin           
@@ -637,15 +867,15 @@ end
  
     else if (ball_on == 1'b1 && !attack3_resizing) begin
     if ((player_hit || (flash_timer != 4'd0)) && flash_phase) begin
-        Red   = 4'he;
+        Red = 4'he;
         Green = 4'h0;
-        Blue  = 4'h0;
+        Blue = 4'h0;
     end
     
     else begin
-        Red   = 4'h0;
+        Red = 4'h0;
         Green = 4'h2;
-        Blue  = 4'hb;
+        Blue = 4'hb;
         end
     end 
 
@@ -662,7 +892,7 @@ end
     end
 
     else if(beam_on)begin
-    Red   = 4'hf;
+    Red = 4'hf;
     Green = 4'hf;
     Blue  = 4'hf;
     end
