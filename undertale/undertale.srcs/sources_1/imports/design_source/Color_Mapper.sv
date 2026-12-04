@@ -468,10 +468,12 @@ if (wave_filled && pair_x < 234)
 endcase     
 
         // Clip to the arena and check this pair's rectangles.
-        if (attack1_active && (DrawX >= 242 && DrawX <= 398) && (DrawY >= 230 && DrawY <= 386) && (int'(DrawX) >= pair_x && int'(DrawX) <= pair_x + 7) && ((int'(DrawY) <= gap_y - 23) || (int'(DrawY) >= gap_y + 22)))
-        begin     
-            bone_on = 1'b1;
-        end 
+        if(attack1_active && (DrawX>=242 && DrawX<=398) && (DrawY>=230 && DrawY<=386) && (int'(DrawX)>=pair_x && int'(DrawX)<=pair_x + 7) && ((int'(DrawY)<=gap_y - 23) || (int'(DrawY)>=gap_y + 22))) begin
+        if (((int'(DrawX)>=pair_x + 1 && int'(DrawX)<=pair_x + 6) || (int'(DrawY)>=gap_y - 25 && int'(DrawY)<=gap_y - 23) || (int'(DrawY)>=gap_y + 22 && int'(DrawY)<=gap_y + 24)) &&
+        ((int'(DrawY)!=gap_y - 23 && int'(DrawY)!=gap_y + 22) || (int'(DrawX)>=pair_x + 1 && int'(DrawX)<=pair_x + 2) || (int'(DrawX)>=pair_x + 5 && int'(DrawX)<=pair_x + 6)))
+        bone_on = 1'b1;
+        end
+         
         // Collision Detection Math, using circular hit box and clamping with temporary closest position updates.     
         if (attack1_active && (pair_x <= 398) && (pair_x + 7 >= 242)) begin
 
@@ -711,36 +713,36 @@ always_comb begin : jump_bone_proc
 
     for (int i = 0; i < 4; i = i + 1) begin
         if (i == 0) begin
-            col_busy = busy_left1;
-            col_x = int'(bone_x_left1);
-            top_ena = top_on_left1;
-            bottom_ena = bottom_on_left1;
-            top_y = int'(top_y_on_left1);
-            bottom_y = int'(bottom_y_on_left1);
+        col_busy = busy_left1;
+        col_x = int'(bone_x_left1);
+        top_ena = top_on_left1;
+        bottom_ena = bottom_on_left1;
+        top_y = int'(top_y_on_left1);
+        bottom_y = int'(bottom_y_on_left1);
         end
         else if(i==1)begin
-            col_busy = busy_right1;
-            col_x = int'(bone_x_right1);
-            top_ena = top_on_right1;
-            bottom_ena = bottom_on_right1;
-            top_y = int'(top_y_on_right1);
-            bottom_y = int'(bottom_y_on_right1);
+        col_busy = busy_right1;
+        col_x = int'(bone_x_right1);
+        top_ena = top_on_right1;
+        bottom_ena = bottom_on_right1;
+        top_y = int'(top_y_on_right1);
+        bottom_y = int'(bottom_y_on_right1);
         end
         else if (i == 2) begin
-            col_busy = busy_left2;
-            col_x = int'(bone_x_left2);
-            top_ena = top_on_left2;
-            bottom_ena = bottom_on_left2;
-            top_y = int'(top_y_on_left2);
-            bottom_y = int'(bottom_y_on_left2);
+        col_busy = busy_left2;
+        col_x = int'(bone_x_left2);
+        top_ena = top_on_left2;
+        bottom_ena = bottom_on_left2;
+        top_y = int'(top_y_on_left2);
+        bottom_y = int'(bottom_y_on_left2);
         end
         else begin
-            col_busy = busy_right2;
-            col_x = int'(bone_x_right2);
-            top_ena = top_on_right2;
-            bottom_ena = bottom_on_right2;
-            top_y = int'(top_y_on_right2);
-            bottom_y = int'(bottom_y_on_right2);
+        col_busy = busy_right2;
+        col_x = int'(bone_x_right2);
+        top_ena = top_on_right2;
+        bottom_ena = bottom_on_right2;
+        top_y = int'(top_y_on_right2);
+        bottom_y = int'(bottom_y_on_right2);
         end
 
         //Make the bone 9 pixels wide and clip it to the arena.
@@ -784,10 +786,13 @@ always_comb begin : jump_bone_proc
             dy = int'(BallY) - closest_y;
 
             if (col_busy && seg_ena && bone_l <= bone_r && bone_t <= bone_b) begin
-                if ((int'(DrawX) >= bone_l && int'(DrawX) <= bone_r) &&
-                    (int'(DrawY) >= bone_t && int'(DrawY) <= bone_b))
-                    jump_bone_on = 1'b1;
-                    //Same circular hitbox for a ball with a radius of 6 pixels.
+                if ((int'(DrawX)>=bone_l && int'(DrawX)<=bone_r) && (int'(DrawY)>=bone_t && int'(DrawY)<=bone_b)) begin
+                if (((int'(DrawX)>=col_x - 3 && int'(DrawX)<=col_x + 3) || (j == 0 && int'(DrawY)>=top_y - 2) || (j == 1 && int'(DrawY)<=bottom_y + 2)) &&
+                ((j == 0 && int'(DrawY)!=top_y) || (j == 1 && int'(DrawY)!=bottom_y) || (int'(DrawX)>=col_x - 3 && int'(DrawX)<=col_x - 2) || (int'(DrawX)>=col_x + 2 && int'(DrawX)<=col_x + 3)))
+                jump_bone_on = 1'b1;
+                end
+            
+            //Same circular hitbox for a ball with a radius of 6 pixels.
             case (dx)
             0:
         if (dy >= -6 && dy <= 6)
@@ -867,7 +872,7 @@ end
  
     else if (ball_on == 1'b1 && !attack3_resizing) begin
     if ((player_hit || (flash_timer != 4'd0)) && flash_phase) begin
-        Red = 4'he;
+        Red = 4'hf;
         Green = 4'h0;
         Blue = 4'h0;
     end
