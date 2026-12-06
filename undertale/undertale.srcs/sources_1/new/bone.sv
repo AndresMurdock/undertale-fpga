@@ -20,8 +20,8 @@ pattern of "bone" obstacles.
 module bone (
     input  logic        frame_clk,
     input  logic        Reset,
-    input logic stop_bone_recycle,
-    input logic start_bone_wave,
+    input logic         stop_bone_recycle,
+    input logic         start_bone_wave,
     input  logic [31:0] keycode,
 
     output logic [9:0]  BoneX,
@@ -34,44 +34,57 @@ module bone (
     logic [9:0] BoneX_next; // The position requested before wrapping. 
     assign BoneX_next = BoneX + 10'd4 + next_step;  
               
+
+
+
+              
     always_comb begin
         start_requested = 1'b0;
 
-        // Check all four keyboard slots for a movement key.
-        for (int i = 0; i < 4; i = i + 1) begin
-            case (keycode[i*8 +: 8])
-                8'h1A, 8'h16, 8'h04, 8'h07:
-                    start_requested = 1'b1;
-                default: begin end
+        // Check all four keyboard positions for a movement key press.
+        for(int i = 0; i < 4; i = i + 1)begin
+           
+            case (keycode[i*8+:8])
+             8'h1A, 8'h16, 8'h04, 8'h07: start_requested = 1'b1;
+            default: begin end
             endcase
+
         end
     end
 
+
+
     always_ff @(posedge frame_clk or posedge Reset) begin
-        if (Reset) begin
-            BoneX <= 10'd234;
-            attack_started <= 1'b0;
-            wave_filled <= 1'b0;
-            next_step <= 1'b0; 
+        if(Reset)begin
+        BoneX <= 10'd234;
+        attack_started <= 1'b0;
+        wave_filled <= 1'b0;
+        next_step <= 1'b0; 
         end
         else if (!attack_started) begin
-            if (start_requested)
-                attack_started <= 1'b1;
+        if(start_requested)
+        attack_started <= 1'b1;
         end
+
+
+    // Once the attack is started... 
        else if (start_bone_wave && BoneX < 10'd567) begin
-            if (!stop_bone_recycle && BoneX_next >= 10'd426) begin
-                BoneX <= BoneX_next - 10'd192; 
-                wave_filled <= 1'b1;
+
+            // Check whether to recycle the current bone and handle wrapping a bone that exits, back to the start. 
+            if(!stop_bone_recycle && BoneX_next >= 10'd426)begin
+            BoneX <= BoneX_next - 10'd192; 
+            wave_filled <= 1'b1;
             end
+
             else begin
-                BoneX <= BoneX_next; //Alter wave speed by one pixel every frame.                 
+            BoneX <= BoneX_next; //Alter wave speed by one pixel every frame.                 
             end
             if(next_step==0)begin 
-                next_step <= 1'b1; 
-                end
-                else begin 
-                next_step <= 1'b0;                
-                end
+            next_step<= 1'b1; 
+            end
+            else begin 
+            next_step <= 1'b0;                
+            end
         end
     end
 
