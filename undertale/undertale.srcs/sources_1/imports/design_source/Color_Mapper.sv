@@ -83,19 +83,19 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
     // First left moving column
     logic busy_left1, done_left1, top_on_left1, bottom_on_left1, top_blue_on_left1, bottom_blue_on_left1;
-    logic [9:0] bone_x_left1, top_y_on_left1, bottom_y_on_left1; 
+    logic [9:0] bone_x_left1, top_y_left1, bottom_y_left1; 
 
     // First right moving column
     logic busy_right1, done_right1, top_on_right1, bottom_on_right1, top_blue_on_right1, bottom_blue_on_right1;
-    logic [9:0] bone_x_right1, top_y_on_right1, bottom_y_on_right1; 
+    logic [9:0] bone_x_right1, top_y_right1, bottom_y_right1; 
 
     // second left moving column
     logic busy_left2, top_on_left2, bottom_on_left2;
-    logic [9:0] bone_x_left2, top_y_on_left2, bottom_y_on_left2;
+    logic [9:0] bone_x_left2, top_y_left2, bottom_y_left2;
 
     // second right moving column
     logic busy_right2, top_on_right2, bottom_on_right2;
-    logic [9:0] bone_x_right2, top_y_on_right2, bottom_y_on_right2;
+    logic [9:0] bone_x_right2, top_y_right2, bottom_y_right2;
 
 
     // Handles tracking how long the first attack should recycle and run for. 
@@ -111,14 +111,12 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     end
     end
 
-    // Attack3 drawing and collision detection signals
-    logic col_busy, top_ena, bottom_ena, seg_ena;
-    int col_x, top_y, bottom_y;
-    int arena_l, arena_r, arena_t;
-    int bone_l, bone_r, bone_t, bone_b;
-    int closest_x, closest_y, dx, dy;
-
-
+    //attack3 signals 
+    logic [9:0] col_X1, col_X2, col_X3, col_X4; 
+    logic [9:0] top_Y1, top_Y2, top_Y3, top_Y4; 
+    logic [9:0] bot_Y1, bot_Y2, bot_Y3, bot_Y4; 
+    logic enabled1, enabled2, enabled3, enabled4; 
+    
 
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
@@ -691,7 +689,7 @@ Bone_Cross_Jump from_left1 (
 .speed(4'd4),
 .top_y(10'd348), .bottom_y(10'd375),
 .busy(busy_left1), .done(done_left1), .top_on(top_on_left1), .bottom_on(bottom_on_left1), .top_blue_on(top_blue_on_left1), .bottom_blue_on(bottom_blue_on_left1),
-.bone_x(bone_x_left1), .top_y_on(top_y_on_left1), .bottom_y_on(bottom_y_on_left1)
+.bone_x(bone_x_left1), .top_y_on(top_y_left1), .bottom_y_on(bottom_y_left1)
 );
 
 
@@ -704,7 +702,7 @@ Bone_Cross_Jump from_right1 (
 .speed(4'd4),
 .top_y(10'd348), .bottom_y(10'd375),
 .busy(busy_right1), .done(done_right1), .top_on(top_on_right1), .bottom_on(bottom_on_right1), .top_blue_on(top_blue_on_right1), .bottom_blue_on(bottom_blue_on_right1),
-.bone_x(bone_x_right1), .top_y_on(top_y_on_right1), .bottom_y_on(bottom_y_on_right1)
+.bone_x(bone_x_right1), .top_y_on(top_y_right1), .bottom_y_on(bottom_y_right1)
 );
 
 Bone_Cross_Jump from_left2 (
@@ -718,7 +716,7 @@ Bone_Cross_Jump from_left2 (
 .busy(busy_left2), .done(),
 .top_on(top_on_left2), .bottom_on(bottom_on_left2),
 .top_blue_on(), .bottom_blue_on(),
-.bone_x(bone_x_left2), .top_y_on(top_y_on_left2), .bottom_y_on(bottom_y_on_left2)
+.bone_x(bone_x_left2), .top_y_on(top_y_left2), .bottom_y_on(bottom_y_left2)
 );
 
 Bone_Cross_Jump from_right2 (
@@ -732,7 +730,7 @@ Bone_Cross_Jump from_right2 (
 .busy(busy_right2), .done(),
 .top_on(top_on_right2), .bottom_on(bottom_on_right2),
 .top_blue_on(), .bottom_blue_on(),
-.bone_x(bone_x_right2), .top_y_on(top_y_on_right2), .bottom_y_on(bottom_y_on_right2)
+.bone_x(bone_x_right2), .top_y_on(top_y_right2), .bottom_y_on(bottom_y_right2)
 );
 
 
@@ -771,137 +769,155 @@ end
 Jump_bone_proc handles the drawing and collision detection for Attack3. Each instance of bone_cross_jump supplies the posiiton of its moving column. 
 We use that position to check if the current pixel is apart of the bone pair and to detect collisions with the player. 
 
+jump_bone_proc 
 
 
-
-
-
-
-
-key signals: 
-- col_busy:
-
-
-
+//attack3 signals 
+    logic [9:0] col_X1, col_X2, col_X3, col_X4; 
+    logic [9:0] top_Y1, top_Y2, top_Y3, top_Y4; 
+    logic [9:0] bot_Y1, bot_Y2, bot_Y3, bot_Y4; 
+    logic enabled1, enabled2, enabled3, enabled4; 
+    logic jump_bone_on; 
 */
 
-always_comb begin : jump_bone_proc
+always_comb begin: jump_bone_proc
+jump_bone_on = 1'b0; 
+//Renamed the instance outputs signals to make life easier.   
+enabled1 = busy_left1; 
+enabled2 = busy_right1;
 
-    jump_bone_on = 1'b0;
-    jump_bone_hit = 1'b0;
-    arena_l = 242 - int'(arena_expand_offset);
-    arena_r = 398 + int'(arena_expand_offset);
-    arena_t = 230 + int'(arena_top_offset);
+enabled3 = busy_left2;
+enabled4 = busy_right2;
 
-    for(int i=0;i<4; i++) begin
-        if(i == 0) begin
-        col_busy = busy_left1;
-        col_x = int'(bone_x_left1);
-        top_ena = top_on_left1;
-        bottom_ena = bottom_on_left1;
-        top_y = int'(top_y_on_left1);
-        bottom_y = int'(bottom_y_on_left1);
-        end
-        else if(i==1)begin
-        col_busy = busy_right1;
-        col_x = int'(bone_x_right1);
-        top_ena = top_on_right1;
-        bottom_ena = bottom_on_right1;
-        top_y = int'(top_y_on_right1);
-        bottom_y = int'(bottom_y_on_right1);
-        end
-        else if(i == 2) begin
-        col_busy = busy_left2;
-        col_x = int'(bone_x_left2);
-        top_ena = top_on_left2;
-        bottom_ena = bottom_on_left2;
-        top_y = int'(top_y_on_left2);
-        bottom_y = int'(bottom_y_on_left2);
-        end
-        else begin
-        col_busy = busy_right2;
-        col_x = int'(bone_x_right2);
-        top_ena = top_on_right2;
-        bottom_ena = bottom_on_right2;
-        top_y = int'(top_y_on_right2);
-        bottom_y = int'(bottom_y_on_right2);
-        end
+col_X1 = bone_x_left1; 
+col_X2 = bone_x_right1; 
+col_X3 = bone_x_left2; 
+col_X4 = bone_x_right2; 
 
-        //Make the bone 9 pixels wide and clip it to the arena.
-        bone_l = col_x - 4;
-        bone_r = col_x + 4;
-        if (bone_l < arena_l)
-            bone_l = arena_l;
-        if (bone_r > arena_r)
-            bone_r = arena_r;
+top_Y1 = top_y_left1; 
+top_Y2 = top_y_right1; 
+top_Y3 = top_y_left2; 
+top_Y4 = top_y_right2;
 
-        //Top and bottom bones share the same X position.
-        closest_x = int'(BallX);
-        if (closest_x < bone_l)
-            closest_x = bone_l;
-        else if (closest_x > bone_r)
-            closest_x = bone_r;
-        dx = int'(BallX) - closest_x;
+bot_Y1 = bottom_y_left1; 
+bot_Y2 = bottom_y_right1; 
+bot_Y3 = bottom_y_left2; 
+bot_Y4 = bottom_y_right2;
 
-        for (int j = 0; j < 2; j = j + 1) begin
-            if (j == 0) begin
-                seg_ena = top_ena;
-                bone_t = arena_t;
-                bone_b = top_y;
-            end
-            else begin
-                seg_ena = bottom_ena;
-                bone_t = bottom_y;
-                bone_b = 386;
-            end
-
-            if (bone_t < arena_t)
-                bone_t = arena_t;
-            if (bone_b > 386)
-                bone_b = 386;
-
-            closest_y = int'(BallY);
-            if (closest_y < bone_t)
-                closest_y = bone_t;
-            else if (closest_y > bone_b)
-                closest_y = bone_b;
-            dy = int'(BallY) - closest_y;
-
-            if (col_busy && seg_ena && bone_l <= bone_r && bone_t <= bone_b) begin
-                if ((int'(DrawX)>=bone_l && int'(DrawX)<=bone_r) && (int'(DrawY)>=bone_t && int'(DrawY)<=bone_b)) begin
-                if (((int'(DrawX)>=col_x - 3 && int'(DrawX)<=col_x + 3) || (j == 0 && int'(DrawY)>=top_y - 2) || (j == 1 && int'(DrawY)<=bottom_y + 2)) &&
-                ((j == 0 && int'(DrawY)!=top_y) || (j == 1 && int'(DrawY)!=bottom_y) || (int'(DrawX)>=col_x - 3 && int'(DrawX)<=col_x - 2) || (int'(DrawX)>=col_x + 2 && int'(DrawX)<=col_x + 3)))
-                jump_bone_on = 1'b1;
-                end
-            
-            //Same circular hitbox for a ball with a radius of 6 pixels.
-            case (dx)
-            0:
-        if (dy >= -6 && dy <= 6)
-            jump_bone_hit = 1'b1;
-            -3, -2, -1, 1, 2, 3:
-        if (dy >= -5 && dy <= 5)
-            jump_bone_hit = 1'b1;
-            -4, 4:
-        if (dy >= -4 && dy <= 4)
-            jump_bone_hit = 1'b1;
-            -5, 5:
-        if (dy >= -3 && dy <= 3)
-            jump_bone_hit = 1'b1;
-            -6, 6:
-        if (dy == 0)
-            jump_bone_hit = 1'b1;
-        default: begin end
-endcase
-                
-                    
-            end
-        end
-    end
+//Check if the current pixel is inside the arena bounds & inside the current bone bounds. 
+if((enabled1 && DrawX >= 10'd202 && DrawX <= 438 && DrawY >= 10'd290 && DrawY <= 10'd386) && 
+(DrawX >= col_X1 - 4 && DrawX <= col_X1 + 3 ) && ((top_on_left1 && DrawY <= top_Y1 && DrawY >= 230 + arena_top_offset) || ( bottom_on_left1 && DrawY >= bot_Y1 && DrawY <= 10'd386 ))) begin
+jump_bone_on = 1'd1;  
 end
 
 
+//Check if the current pixel is inside the arena bounds & inside the current bone bounds. 
+if((enabled2 && DrawX >= 10'd202 && DrawX <= 438 && DrawY >= 10'd290 && DrawY <= 10'd386) && 
+(DrawX >= col_X2 - 4 && DrawX <= col_X2 + 3 ) && ((top_on_right1 && DrawY <= top_Y2 && DrawY >= 230 + arena_top_offset) || ( bottom_on_right1 && DrawY >= bot_Y2 && DrawY <= 10'd386 ))) begin
+jump_bone_on = 1'd1; 
+end
 
+//Check if the current pixel is inside the arena bounds & inside the current bone bounds. 
+if((enabled3 && DrawX >= 10'd202 && DrawX <= 438 && DrawY >= 10'd290 && DrawY <= 10'd386) && 
+(DrawX >= col_X3 - 4 && DrawX <= col_X3 + 3 ) && ((top_on_left2 && DrawY <= top_Y3 && DrawY >= 230 + arena_top_offset) || ( bottom_on_left2 && DrawY >= bot_Y3 && DrawY <= 10'd386 ))) begin
+jump_bone_on = 1'd1; 
+end
+
+
+//Check if the current pixel is inside the arena bounds & inside the current bone bounds. 
+if((enabled4 && DrawX >= 10'd202 && DrawX <= 438 && DrawY >= 10'd290 && DrawY <= 10'd386) && 
+(DrawX >= col_X4 - 4 && DrawX <= col_X4 + 3 ) && ((top_on_right2 && DrawY <= top_Y4 && DrawY >= 230 + arena_top_offset) || ( bottom_on_right2 && DrawY >= bot_Y1 && DrawY <= 10'd386 ))) begin
+jump_bone_on = 1'd1; 
+end
+end
+
+
+// AI-generated collision detection for Attack3.
+// -----------------------------------------------------------------------
+always_comb begin: jump_hit_proc
+    logic ena, top_ena, bot_ena;
+    logic [9:0] col_x, top_y, bot_y;
+    logic [10:0] bone_l, bone_r, ceil_y, dx, reach_y, ball_bot;
+
+    jump_bone_hit = 1'b0;
+
+    ceil_y = 11'd230 + arena_top_offset;
+    if(ceil_y < 11'd290)
+        ceil_y = 11'd290;
+
+    for(logic [2:0] i = 3'd0; i < 3'd4; i = i + 3'd1) begin
+        case(i)
+            3'd0: begin
+                ena = enabled1;
+                col_x = col_X1;
+                top_y = top_Y1;
+                bot_y = bot_Y1;
+                top_ena = top_on_left1;
+                bot_ena = bottom_on_left1;
+            end
+            3'd1: begin
+                ena = enabled2;
+                col_x = col_X2;
+                top_y = top_Y2;
+                bot_y = bot_Y2;
+                top_ena = top_on_right1;
+                bot_ena = bottom_on_right1;
+            end
+            3'd2: begin
+                ena = enabled3;
+                col_x = col_X3;
+                top_y = top_Y3;
+                bot_y = bot_Y3;
+                top_ena = top_on_left2;
+                bot_ena = bottom_on_left2;
+            end
+            default: begin
+                ena = enabled4;
+                col_x = col_X4;
+                top_y = top_Y4;
+                bot_y = bot_Y4;
+                top_ena = top_on_right2;
+                bot_ena = bottom_on_right2;
+            end
+        endcase
+
+        // Clip the rectangle to the same X bounds used for drawing.
+        bone_l = col_x - 11'd4;
+        bone_r = col_x + 11'd3;
+        if(bone_l < 11'd202)
+            bone_l = 11'd202;
+        if(bone_r > 11'd438)
+            bone_r = 11'd438;
+
+        dx = 11'd0;
+        if(BallX < bone_l)
+            dx = bone_l - BallX;
+        else if(BallX > bone_r)
+            dx = BallX - bone_r;
+
+        // How far the radius-6 player reaches vertically at this X distance.
+        case(dx)
+            11'd0: reach_y = 11'd6;
+            11'd1, 11'd2, 11'd3: reach_y = 11'd5;
+            11'd4: reach_y = 11'd4;
+            11'd5: reach_y = 11'd3;
+            default: reach_y = 11'd0;
+        endcase
+
+        ball_bot = BallY + reach_y;
+
+        if(ena && bone_l <= bone_r && dx <= 11'd6 &&
+           ball_bot >= 11'd290 && BallY <= 11'd386 + reach_y) begin
+            if(top_ena && top_y >= ceil_y && ball_bot >= ceil_y &&
+               BallY <= top_y + reach_y)
+                jump_bone_hit = 1'b1;
+
+            if(bot_ena && bot_y <= 10'd386 && ball_bot >= bot_y)
+                jump_bone_hit = 1'b1;
+        end
+    end
+end
+// ------------------------------------------------------------------------------------------------
 
 
 

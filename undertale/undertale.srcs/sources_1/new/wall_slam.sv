@@ -39,7 +39,7 @@ WARNING,
 SPIKES,
 DONE
 } state;   
-
+logic [5:0] slam_frames;
     //These assignments are a continous check where if the current state corresponds to that signal, the assignment changes to reflect it. 
     assign fling = (state == FLING);
     assign warning = (state == WARNING);
