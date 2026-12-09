@@ -135,10 +135,11 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
     //Sprites
     logic in_heart; 
+
     //AI GENERATED .mem file and command!
     //-------------------------------------------------------------
-    logic [127:0] sprite_rom [0:639];
-    initial $readmemb("custom_sprite_rom.mem", sprite_rom, 0, 639);
+    logic [127:0] sprite_rom [0:895];
+    initial $readmemb("custom_sprite_rom_diagonal.mem", sprite_rom, 0, 895);
     //-------------------------------------------------------------
 
     logic in_idle; 
@@ -146,7 +147,58 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic [127:0] idle_row_bits;
     logic [1:0] idle_pixel_color;
 
+    logic in_left_head;
+    logic [9:0] left_head_x , left_head_y; 
+    logic [127:0] left_head_row_bits; 
+    logic [1:0] left_head_pixel_color ; 
     
+    
+    logic [9:0] right_head_x, right_head_y;
+    logic [127:0]right_head_row_bits; 
+    logic [1:0]right_head_pixel_color ; 
+    logic in_right_head ;
+
+    logic  [9:0]down_head_x, down_head_y; 
+    logic [127:0]down_head_row_bits; 
+    logic [1:0]down_head_pixel_color; 
+    logic in_down_head;
+
+    logic  [9:0] up_head_x, up_head_y; 
+    logic [127:0]up_head_row_bits; 
+    logic [1:0]up_head_pixel_color; 
+    logic in_up_head;
+
+    //Diagonal
+    logic UL_in_head;
+    logic [9:0] UL_head_x, UL_head_y;
+    logic [127:0] UL_head_row_bits;
+    logic [1:0] UL_head_pixel_color;
+
+    logic UR_in_head;
+    logic [9:0] UR_head_x, UR_head_y;
+    logic [127:0] UR_head_row_bits;
+    logic [1:0] UR_head_pixel_color;
+
+    logic LL_in_head;
+    logic [9:0] LL_head_x, LL_head_y;
+    logic [127:0] LL_head_row_bits;
+    logic [1:0] LL_head_pixel_color;
+
+    logic LR_in_head;
+    logic [9:0] LR_head_x, LR_head_y;
+    logic [127:0] LR_head_row_bits;
+    logic [1:0] LR_head_pixel_color;
+
+    //Taller
+    logic TL_in_head;
+    logic [9:0] TL_head_x, TL_head_y;
+    logic [127:0] TL_head_row_bits;
+    logic [1:0] TL_head_pixel_color;
+
+    logic TR_in_head;
+    logic [9:0] TR_head_x, TR_head_y;
+    logic [127:0] TR_head_row_bits;
+    logic [1:0] TR_head_pixel_color;
 
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
@@ -415,7 +467,7 @@ always_comb begin
     endcase
 end
 
-assign head_on  = heads_visible && head_pixel;
+
 assign beam_on  = beam_active && beam_pixel;
 assign beam_hit = beam_active && beam_collision;
 //--------------------------------------------------------------------------------------------------------------------------------------- 
@@ -1080,7 +1132,7 @@ Idle Sprite: Addresses 0-63 in the .mem file. I will place it centrally above th
 - idle_row_bits is the row in the ROM we are currently at. 
 - idle_pixel is the current two bits. 
 
-
+Head Spr
 
 
 
@@ -1101,23 +1153,159 @@ in_idle = 1'b0;
     idle_y = (DrawY - 10'd94) / 10'd2; 
     idle_row_bits = sprite_rom[idle_y];
     idle_pixel_color = idle_row_bits[127 - 2*idle_x-:2];
-
-
-
-
-
 end
 
 end
 
 
+// Head Sprite stuff. 
+always_comb begin
+//Defaults... (it got a little long)
+left_head_x = 10'd0; 
+left_head_y = 10'd0; 
+left_head_row_bits =127'd0; 
+left_head_pixel_color =2'd0; 
+in_left_head = 1'b0;
+right_head_x = 10'd0; 
+right_head_y = 10'd0; 
+right_head_row_bits =127'd0; 
+right_head_pixel_color =2'd0; 
+in_right_head = 1'b0;
+down_head_x = 10'd0; 
+down_head_y = 10'd0; 
+down_head_row_bits =127'd0; 
+down_head_pixel_color =2'd0; 
+in_down_head = 1'b0;
+up_head_x = 10'd0; 
+up_head_y = 10'd0; 
+up_head_row_bits =127'd0; 
+up_head_pixel_color =2'd0; 
+in_up_head = 1'b0;
+UL_head_x = 10'd0;
+UL_head_y = 10'd0;
+UL_head_row_bits = 128'd0;
+UL_head_pixel_color = 2'd0;
+UL_in_head = 1'b0;
+UR_head_x = 10'd0;
+UR_head_y = 10'd0;
+UR_head_row_bits = 128'd0;
+UR_head_pixel_color = 2'd0;
+UR_in_head = 1'b0;
+LL_head_x = 10'd0;
+LL_head_y = 10'd0;
+LL_head_row_bits = 128'd0;
+LL_head_pixel_color = 2'd0;
+LL_in_head = 1'b0;
+LR_head_x = 10'd0;
+LR_head_y = 10'd0;
+LR_head_row_bits = 128'd0;
+LR_head_pixel_color = 2'd0;
+LR_in_head = 1'b0;
+TL_head_x = 10'd0;
+TL_head_y = 10'd0;
+TL_head_row_bits = 128'd0;
+TL_head_pixel_color = 2'd0;
+TL_in_head = 1'b0;
+TR_head_x = 10'd0;
+TR_head_y = 10'd0;
+TR_head_row_bits = 128'd0;
+TR_head_pixel_color = 2'd0;
+TR_in_head = 1'b0;
 
+    //left head 
+    if(!game_over && heads_visible && beam_volley == 2'd0 && DrawX >= left_head_X - 10'd32 && DrawX <=left_head_X + 10'd31 &&DrawY >= 10'd230 && DrawY <= 10'd293)begin
+    in_left_head= 1'b1;
+    left_head_x = DrawX - (left_head_X - 10'd32);
+    left_head_y = DrawY - 10'd230;
+    left_head_row_bits = sprite_rom[10'd576 + left_head_y];
+    left_head_pixel_color = left_head_row_bits[127 - 2*left_head_x-:2];
+    end
 
+    //right head 
+    if(!game_over && heads_visible && beam_volley == 2'd0 && DrawX >= right_head_X - 10'd32 && DrawX <= right_head_X + 10'd31 &&DrawY >= 10'd322 && DrawY <= 10'd385)begin
+    in_right_head = 1'b1;
+    right_head_x = DrawX - (right_head_X - 10'd32);
+    right_head_y = DrawY - 10'd322;
+    right_head_row_bits = sprite_rom[10'd448 + right_head_y];
+    right_head_pixel_color = right_head_row_bits[127 - 2*right_head_x -: 2];
+    end
 
+    //down head 
+     if(!game_over && heads_visible && beam_volley == 2'd0 &&DrawX >= 10'd242 && DrawX <= 10'd305 && DrawY >= top_head_Y - 10'd32 && DrawY <= top_head_Y + 10'd31)begin
+    in_down_head = 1'b1;
+    down_head_x = DrawX - 10'd242;
+    down_head_y = DrawY - (top_head_Y - 10'd32);
+    down_head_row_bits = sprite_rom[10'd384 + down_head_y];
+    down_head_pixel_color = down_head_row_bits[127 - 2*down_head_x -: 2];
+    end
 
+    //up head 
+    if(!game_over && heads_visible && beam_volley == 2'd0 &&DrawX >= 10'd334 && DrawX <= 10'd397 &&DrawY >= bottom_head_Y - 10'd32 && DrawY <= bottom_head_Y + 10'd31)begin
+    in_up_head = 1'b1;
+    up_head_x = DrawX - 10'd334;
+    up_head_y = DrawY - (bottom_head_Y - 10'd32);
+    up_head_row_bits = sprite_rom[10'd512 + up_head_y];
+    up_head_pixel_color = up_head_row_bits[127 - 2*up_head_x -: 2];
+    end
 
+    //upper left diag head. 
+    if(!game_over && heads_visible && beam_volley == 2'd1 && DrawX >= left_head_X - 10'd32 && DrawX <= left_head_X + 10'd31 && DrawY >= top_head_Y - 10'd32 && DrawY <= top_head_Y + 10'd31)begin
+    UL_in_head = 1'b1;
+    UL_head_x = DrawX - (left_head_X - 10'd32);
+    UL_head_y = DrawY - (top_head_Y - 10'd32);
+    UL_head_row_bits = sprite_rom[10'd640 + UL_head_y];
+    UL_head_pixel_color = UL_head_row_bits[127 - 2*UL_head_x -: 2];
+    end
 
+    //upper right diag head. 
+    if(!game_over && heads_visible && beam_volley == 2'd1 && DrawX >= right_head_X - 10'd32 && DrawX <= right_head_X + 10'd31 && DrawY >= top_head_Y - 10'd32 && DrawY <= top_head_Y + 10'd31)begin
+    UR_in_head = 1'b1;
+    UR_head_x = DrawX - (right_head_X - 10'd32);
+    UR_head_y = DrawY - (top_head_Y - 10'd32);
+    UR_head_row_bits = sprite_rom[10'd704 + UR_head_y];
+    UR_head_pixel_color = UR_head_row_bits[127 - 2*UR_head_x -: 2];
+    end
 
+    //lower left diag head. 
+    if(!game_over && heads_visible && beam_volley == 2'd1 && DrawX >= left_head_X - 10'd32 && DrawX <= left_head_X + 10'd31 && DrawY >= bottom_head_Y - 10'd32 && DrawY <= bottom_head_Y + 10'd31)begin
+    LL_in_head = 1'b1;
+    LL_head_x = DrawX - (left_head_X - 10'd32);
+    LL_head_y = DrawY - (bottom_head_Y - 10'd32);
+    LL_head_row_bits = sprite_rom[10'd768 + LL_head_y];
+    LL_head_pixel_color = LL_head_row_bits[127 - 2*LL_head_x -: 2];
+    end
+
+    //lower right diag head. 
+    if(!game_over && heads_visible && beam_volley == 2'd1 && DrawX >= right_head_X - 10'd32 && DrawX <= right_head_X + 10'd31 && DrawY >= bottom_head_Y - 10'd32 && DrawY <= bottom_head_Y + 10'd31)begin
+    LR_in_head = 1'b1;
+    LR_head_x = DrawX - (right_head_X - 10'd32);
+    LR_head_y = DrawY - (bottom_head_Y - 10'd32);
+    LR_head_row_bits = sprite_rom[10'd832 + LR_head_y];
+    LR_head_pixel_color = LR_head_row_bits[127 - 2*LR_head_x -: 2];
+    end
+
+    //tall left head. 
+    if(!game_over && heads_visible && beam_volley == 2'd2 && DrawX >= left_head_X - 10'd32 && DrawX <= left_head_X + 10'd31 && DrawY >= 10'd274 && DrawY <= 10'd401)begin
+    TL_in_head = 1'b1;
+    TL_head_x = DrawX - (left_head_X - 10'd32);
+    TL_head_y = (DrawY - 10'd274) / 10'd2;
+    TL_head_row_bits = sprite_rom[10'd576 + TL_head_y];
+    TL_head_pixel_color = TL_head_row_bits[127 - 2*TL_head_x -: 2];
+    end
+
+    //tall right head. 
+    if(!game_over && heads_visible && beam_volley == 2'd2 && DrawX >= right_head_X - 10'd32 && DrawX <= right_head_X + 10'd31 && DrawY >= 10'd274 && DrawY <= 10'd401)begin
+    TR_in_head = 1'b1;
+    TR_head_x = DrawX - (right_head_X - 10'd32);
+    TR_head_y = (DrawY - 10'd274) / 10'd2;
+    TR_head_row_bits = sprite_rom[10'd448 + TR_head_y];
+    TR_head_pixel_color = TR_head_row_bits[127 - 2*TR_head_x -: 2];
+    end
+
+    //If any of the head sprites is activated then draw it.  
+    head_on =(in_left_head && left_head_pixel_color == 2'b01) ||(in_right_head && right_head_pixel_color == 2'b01) ||(in_down_head && down_head_pixel_color == 2'b01) || (in_up_head && up_head_pixel_color == 2'b01) || (UL_in_head && UL_head_pixel_color == 2'b01)
+    || (UR_in_head && UR_head_pixel_color == 2'b01) || (LL_in_head && LL_head_pixel_color == 2'b01) || (LR_in_head && LR_head_pixel_color == 2'b01) || (TL_in_head && TL_head_pixel_color == 2'b01) || (TR_in_head && TR_head_pixel_color == 2'b01);
+end
 
 
 

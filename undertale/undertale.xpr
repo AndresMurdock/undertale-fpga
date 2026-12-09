@@ -241,10 +241,10 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PSRCDIR/sources_1/imports/Downloads/custom_sprite_rom.mem">
+      <File Path="$PSRCDIR/sources_1/imports/Downloads/custom_sprite_rom_diagonal.mem">
         <FileInfo>
-          <Attr Name="ImportPath" Val="$PPRDIR/../../../Users/andre/Downloads/custom_sprite_rom.mem"/>
-          <Attr Name="ImportTime" Val="1796785160"/>
+          <Attr Name="ImportPath" Val="$PPRDIR/../../../Users/andre/Downloads/custom_sprite_rom_diagonal.mem"/>
+          <Attr Name="ImportTime" Val="1796801123"/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
