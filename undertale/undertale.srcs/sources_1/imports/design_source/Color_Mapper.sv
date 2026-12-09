@@ -204,8 +204,8 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     //Speech Bubble
     logic bubble_on;
     logic [4:0] dialogue_slot;
+    assign bubble_on = game_win && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd355 && DrawX <= 10'd381 && DrawY >= 10'd148 && DrawY <= 10'd151));
 
-assign bubble_on = game_win && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd373 && DrawX <= 10'd381 && DrawY >= 10'd123 && DrawY <= 10'd126));
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
     assign offset = travel_frames;
@@ -1128,7 +1128,7 @@ else if (game_win && DrawX >= 10'd390 && DrawX <= 10'd517 &&
     endcase
     font_col = word_x % 10'd8;
     font_row = word_y % 10'd16;
-    font_addr = glyph * 16 + font_row;
+    font_addr = glyph*16 + font_row;
 end
 
 
