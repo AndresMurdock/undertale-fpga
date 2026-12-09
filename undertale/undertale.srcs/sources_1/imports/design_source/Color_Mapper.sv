@@ -200,6 +200,12 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic [127:0] TR_head_row_bits;
     logic [1:0] TR_head_pixel_color;
 
+
+    //Speech Bubble
+    logic bubble_on;
+    logic [4:0] dialogue_slot;
+
+assign bubble_on = game_win && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd373 && DrawX <= 10'd381 && DrawY >= 10'd123 && DrawY <= 10'd126));
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
     assign offset = travel_frames;
@@ -1030,6 +1036,7 @@ always_comb begin
     font_col = 1'b0;
     font_addr = 11'd0; 
     in_heart = 1'b0;
+    dialogue_slot = 5'd0;
     // Set the in_word flag high if the game is over and the current pixel is inside the word range. Then do font ROM math for 'GAME'
     if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
         in_word = 1'b1; 
@@ -1070,6 +1077,63 @@ always_comb begin
         font_addr = glyph*16 + font_row;
 
     end 
+
+    //Boss dialogue on the win screen.
+else if (game_win && DrawX >= 10'd390 && DrawX <= 10'd517 &&
+    DrawY >= 10'd118 && DrawY <= 10'd149) begin
+    in_word = 1'b1;
+    word_x = DrawX - 10'd390;
+    word_y = DrawY - 10'd118;
+    dialogue_slot = word_x / 10'd8;
+    if (word_y >= 10'd16)
+    dialogue_slot = dialogue_slot + 5'd16;
+
+    case (dialogue_slot)
+        5'd0: glyph = 8'h68; 
+        5'd2: glyph = 8'h68; 
+        5'd12: glyph = 8'h68; 
+
+        5'd1: glyph = 8'h75; 
+        5'd6: glyph = 8'h75; 
+
+
+        5'd3:  glyph = 8'h2E;
+        5'd31: glyph = 8'h2E;
+
+        5'd5:  glyph = 8'h67; 
+
+        5'd7:  glyph = 8'h65; 
+       
+        5'd8: glyph = 8'h73; 
+        5'd9: glyph = 8'h73; 
+        5'd14: glyph = 8'h73; 
+        5'd17: glyph = 8'h73; 
+        5'd24: glyph = 8'h73; 
+        5'd27: glyph = 8'h73; 
+
+        5'd11:glyph = 8'h74;
+        5'd25: glyph = 8'h74;
+        5'd28: glyph = 8'h74; 
+
+        5'd13: glyph = 8'h69; 
+        5'd16: glyph = 8'h69; 
+
+        5'd19: glyph = 8'h6D; 
+        5'd20: glyph = 8'h79; 
+        5'd22: glyph = 8'h6C; 
+        5'd23: glyph = 8'h61; 
+        5'd29: glyph = 8'h6F; 
+        5'd30: glyph = 8'h70; 
+        default: glyph = 8'h20;
+    endcase
+    font_col = word_x % 10'd8;
+    font_row = word_y % 10'd16;
+    font_addr = glyph * 16 + font_row;
+end
+
+
+
+
     //Same thing but for 'HP'
     else if(!game_over && !game_win && DrawX >= 252 && DrawX <= 267 && DrawY >= 403 && DrawY <=410) begin
         in_word = 1'b1;
@@ -1087,6 +1151,7 @@ always_comb begin
         font_row = word_y + 2;
         font_addr = glyph*16 + font_row;
     end       
+    
        
 // Noticed that the provided font ROM already gives me a heart sprite so I'll just use that one and modify it for radius 6 ball.   
     else if(!game_over && DrawX >= BallX - 10'd6 && DrawX <= BallX + 10'd6 &&DrawY >= BallY - 10'd6 && DrawY <= BallY +10'd6) begin
@@ -1147,15 +1212,47 @@ idle_pixel_color =2'd0;
 in_idle = 1'b0;
 
     //Check if inside the idle sprite position. 
-    if(!game_over && DrawX >= 268 && DrawX <= 395 && DrawY >= 96 && DrawY <=223) begin
+    if(!game_over && DrawX >= 268 && DrawX <= 395 && DrawY >= 94 && DrawY <=221) begin
     in_idle = 1'b1;
     idle_x = (DrawX - 10'd268) / 10'd2;
     idle_y = (DrawY - 10'd94) / 10'd2; 
+
+    if(game_win)
+    idle_row_bits = sprite_rom[10'd64 + idle_y];
+    else
     idle_row_bits = sprite_rom[idle_y];
-    idle_pixel_color = idle_row_bits[127 - 2*idle_x-:2];
-end
+    idle_pixel_color = idle_row_bits[127 - 2*idle_x -: 2];
+    
+    
+
+
+
+
 
 end
+
+
+    end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 // Head Sprite stuff. 
@@ -1302,6 +1399,7 @@ TR_in_head = 1'b0;
     TR_head_pixel_color = TR_head_row_bits[127 - 2*TR_head_x -: 2];
     end
 
+
     //If any of the head sprites is activated then draw it.  
     head_on =(in_left_head && left_head_pixel_color == 2'b01) ||(in_right_head && right_head_pixel_color == 2'b01) ||(in_down_head && down_head_pixel_color == 2'b01) || (in_up_head && up_head_pixel_color == 2'b01) || (UL_in_head && UL_head_pixel_color == 2'b01)
     || (UR_in_head && UR_head_pixel_color == 2'b01) || (LL_in_head && LL_head_pixel_color == 2'b01) || (LR_in_head && LR_head_pixel_color == 2'b01) || (TL_in_head && TL_head_pixel_color == 2'b01) || (TR_in_head && TR_head_pixel_color == 2'b01);
@@ -1321,18 +1419,35 @@ end
     Blue = 4'h0;
      
     if(text_pixel_on) begin
-        Red = 4'hf;
-        Green = 4'hf;
-        Blue = 4'hf;
-         end
+     Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
+    end
      end
+
+    else if (game_win) begin
+    Red = 4'h0;
+    Green = 4'h0;
+    Blue = 4'h0;
+
+    if ((bubble_on && !text_pixel_on) || (in_idle && idle_pixel_color == 2'b01)) begin
+    Red = 4'hF;
+    Green = 4'hF;
+    Blue = 4'hF;
+    end
+
+    else if (in_idle && idle_pixel_color == 2'b11) begin
+    Red = 4'hF;
+    end
+    end
+
+
+
     
     else if (in_idle && idle_pixel_color == 2'b01)begin
     Red = 4'hf;
     Green = 4'hf;
     Blue = 4'hf;
-
-
     end
 
 
