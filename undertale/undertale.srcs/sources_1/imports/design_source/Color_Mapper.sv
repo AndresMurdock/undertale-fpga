@@ -132,6 +132,38 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic [3:0] font_row;
     logic in_word, text_pixel_on;
 
+    // victory specific sequeence. 
+    logic [7:0] victory_text_counter;
+    logic [8:0] victory_slide_offset;
+    logic victory_text_done;
+    logic [10:0] victory_draw_x;
+    assign victory_draw_x = DrawX + victory_slide_offset;
+
+    // Game over specific sequence. 
+    logic [9:0] gover_counter; 
+    logic gover_heart_done, gover_heart_crack_done, gover_explode_done; 
+    logic gover_crack_pixel;
+
+    assign gover_crack_pixel = gover_heart_done && ((DrawX >= 10'd318 && DrawX <= 10'd320 && DrawY < 10'd232) || (DrawX >= 10'd320 && DrawX <= 10'd322 && DrawY >= 10'd232 && DrawY <= 10'd241) ||(DrawX >= 10'd319 && DrawX <= 10'd321 && DrawY >= 10'd242));
+    assign gover_heart_done = (gover_counter >= 10'd20);
+    assign gover_heart_crack_done = (gover_counter >= 10'd44);
+    assign gover_explode_done = (gover_counter >= 10'd124);
+
+
+
+    
+    logic [9:0] speck1_x, speck2_x, speck3_x;
+    logic [9:0] speck1_y, speck2_y, speck3_y;
+    logic speck1_pixel, speck2_pixel, speck3_pixel;
+    logic gover_burst_pixel;
+
+assign speck1_pixel = (DrawX >= speck1_x && DrawX < speck1_x+10'd3) && (DrawY>=speck1_y && DrawY < speck1_y + 10'd3);
+assign speck2_pixel = (DrawX >= speck2_x && DrawX < speck2_x + 10'd3)&& (DrawY >= speck2_y && DrawY < speck2_y + 10'd3);
+assign speck3_pixel = (DrawX >= speck3_x && DrawX < speck3_x + 10'd3) && (DrawY >= speck3_y && DrawY < speck3_y + 10'd3);
+assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode_done&&(speck1_pixel||speck2_pixel||speck3_pixel);
+
+
+
 
     //Sprites
     logic in_heart; 
@@ -204,7 +236,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     //Speech Bubble
     logic bubble_on;
     logic [4:0] dialogue_slot;
-    assign bubble_on = game_win && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd355 && DrawX <= 10'd381 && DrawY >= 10'd148 && DrawY <= 10'd151));
+    assign bubble_on = game_win && !victory_text_done && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd355 && DrawX <= 10'd381 && DrawY >= 10'd148 && DrawY <= 10'd151));
 
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
@@ -1038,7 +1070,7 @@ always_comb begin
     in_heart = 1'b0;
     dialogue_slot = 5'd0;
     // Set the in_word flag high if the game is over and the current pixel is inside the word range. Then do font ROM math for 'GAME'
-    if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
+    if(game_over &&  gover_explode_done&& DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
         in_word = 1'b1; 
         word_x = DrawX - 10'd192;
         word_y = DrawY - 10'd80;
@@ -1058,7 +1090,7 @@ always_comb begin
     end
 
     //Same thing but for 'OVER'
-    else if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 176 && DrawY <=255) begin
+    else if(game_over && gover_explode_done && DrawX >= 192 && DrawX <= 447 && DrawY >= 176 && DrawY <=255) begin
         in_word = 1'b1;
         word_x = DrawX - 10'd192;
         word_y = DrawY - 10'd176;
@@ -1079,8 +1111,7 @@ always_comb begin
     end 
 
     //Boss dialogue on the win screen.
-else if (game_win && DrawX >= 10'd390 && DrawX <= 10'd517 &&
-    DrawY >= 10'd118 && DrawY <= 10'd149) begin
+else if (game_win && !victory_text_done && DrawX >= 10'd390 && DrawX <= 10'd517 && DrawY >= 10'd118 && DrawY <= 10'd149) begin
     in_word = 1'b1;
     word_x = DrawX - 10'd390;
     word_y = DrawY - 10'd118;
@@ -1128,7 +1159,7 @@ else if (game_win && DrawX >= 10'd390 && DrawX <= 10'd517 &&
     endcase
     font_col = word_x % 10'd8;
     font_row = word_y % 10'd16;
-    font_addr = glyph*16 + font_row;
+    font_addr = {glyph[6:0], font_row};
 end
 
 
@@ -1152,6 +1183,15 @@ end
         font_addr = glyph*16 + font_row;
     end       
     
+    else if (game_over && !gover_heart_crack_done &&
+    DrawX >= 10'd306 && DrawX <= 10'd337 &&
+    DrawY >= 10'd208 && DrawY <= 10'd271) begin
+    in_heart = 1'b1;
+    glyph = 8'h03;
+    font_col = (DrawX - 10'd306) / 10'd4;
+    font_row = (DrawY - 10'd208) / 10'd4;
+    font_addr = {glyph[6:0], font_row};
+end
        
 // Noticed that the provided font ROM already gives me a heart sprite so I'll just use that one and modify it for radius 6 ball.   
     else if(!game_over && DrawX >= BallX - 10'd6 && DrawX <= BallX + 10'd6 &&DrawY >= BallY - 10'd6 && DrawY <= BallY +10'd6) begin
@@ -1184,6 +1224,62 @@ ball_on = in_heart && font_data[7 - font_col];
 end
 
 
+//Handle timing of the victory sequence of events. 
+always_ff @(posedge frame_clk or posedge Reset) begin
+    if(Reset) begin
+    victory_text_counter <= 8'd0;
+    victory_text_done <= 1'b0;
+    victory_slide_offset <= 9'd0;
+    end
+
+    else if (game_win) begin
+
+    if (!victory_text_done) begin
+        if (victory_text_counter == 8'd179)
+        victory_text_done <= 1'b1;
+        
+        else
+        victory_text_counter <= victory_text_counter + 8'd1;
+        end
+
+        else if (victory_slide_offset < 9'd396)
+        victory_slide_offset <= victory_slide_offset + 9'd4;
+        end
+    end
+
+//Handle timing of the game_over sequence of events. 
+always_ff @(posedge frame_clk or posedge Reset) begin
+    if(Reset) begin
+    gover_counter <= 10'd0; 
+    speck1_x <= 10'd320;
+    speck1_y <= 10'd238;
+    speck2_x <= 10'd320;
+    speck2_y <= 10'd240;
+    speck3_x <= 10'd320;
+    speck3_y <= 10'd242; 
+    end
+    
+   else if (game_over && gover_counter < 10'd124) begin
+    gover_counter <= gover_counter + 10'd1;
+
+    if(gover_heart_crack_done) begin
+    speck1_x <= speck1_x - 10'd3;
+    speck2_x <= speck2_x + 10'd2;
+    speck3_x <= speck3_x + 10'd1;
+
+    if(gover_counter >= 10'd52) begin
+    speck1_y <= speck1_y + 10'd4;
+    speck2_y <= speck2_y + 10'd5;
+    speck3_y <= speck3_y + 10'd4;
+    end
+end
+    end
+    
+
+    end    
+
+
+
 
 
 
@@ -1212,9 +1308,9 @@ idle_pixel_color =2'd0;
 in_idle = 1'b0;
 
     //Check if inside the idle sprite position. 
-    if(!game_over && DrawX >= 268 && DrawX <= 395 && DrawY >= 94 && DrawY <=221) begin
+    if(!game_over && victory_draw_x >= 268 && victory_draw_x <= 395 && DrawY >= 94 && DrawY <=221) begin
     in_idle = 1'b1;
-    idle_x = (DrawX - 10'd268) / 10'd2;
+    idle_x = (victory_draw_x - 10'd268) / 10'd2;
     idle_y = (DrawY - 10'd94) / 10'd2; 
 
     if(game_win)
@@ -1222,12 +1318,6 @@ in_idle = 1'b0;
     else
     idle_row_bits = sprite_rom[idle_y];
     idle_pixel_color = idle_row_bits[127 - 2*idle_x -: 2];
-    
-    
-
-
-
-
 
 end
 
@@ -1413,7 +1503,7 @@ end
     begin:RGB_Display                
          
          
-     if(game_over ==1 )begin    
+    if(game_over ==1 )begin    
     Red = 4'h0;
     Green = 4'h0;
     Blue = 4'h0;
@@ -1423,6 +1513,11 @@ end
     Green = 4'hf;
     Blue = 4'hf;
     end
+
+    else if ((ball_on && !gover_crack_pixel) || gover_burst_pixel)begin
+    Red = 4'hF;
+    end
+
      end
 
     else if (game_win) begin
