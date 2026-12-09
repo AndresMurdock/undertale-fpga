@@ -241,6 +241,14 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
+      <File Path="$PSRCDIR/sources_1/imports/Downloads/custom_sprite_rom.mem">
+        <FileInfo>
+          <Attr Name="ImportPath" Val="$PPRDIR/../../../Users/andre/Downloads/custom_sprite_rom.mem"/>
+          <Attr Name="ImportTime" Val="1796785160"/>
+          <Attr Name="UsedIn" Val="synthesis"/>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
       <Config>
         <Option Name="DesignMode" Val="RTL"/>
         <Option Name="TopModule" Val="mb_usb_hdmi_top"/>

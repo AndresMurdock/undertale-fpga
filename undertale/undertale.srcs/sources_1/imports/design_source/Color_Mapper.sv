@@ -135,9 +135,16 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
     //Sprites
     logic in_heart; 
+    //AI GENERATED .mem file and command!
+    //-------------------------------------------------------------
+    logic [127:0] sprite_rom [0:639];
+    initial $readmemb("custom_sprite_rom.mem", sprite_rom, 0, 639);
+    //-------------------------------------------------------------
 
-
-
+    logic in_idle; 
+    logic [9:0] idle_x, idle_y; 
+    logic [127:0] idle_row_bits;
+    logic [1:0] idle_pixel_color;
 
     
 
@@ -1063,6 +1070,54 @@ end
 
 
 
+/*
+I asked AI to make a bit map .mem file of the Undertale sprites.
+
+I will now implement the reading from the .mem file, myself. The draw logic should be similar to text and font_ROM. 
+Each sprite is 64 pixels wide and 64 pixels tall and inside sprite_rom. 
+
+Idle Sprite: Addresses 0-63 in the .mem file. I will place it centrally above the arena at (288, 144). 
+- idle_row_bits is the row in the ROM we are currently at. 
+- idle_pixel is the current two bits. 
+
+
+
+
+
+*/
+
+always_comb begin
+
+idle_x = 10'd0; 
+idle_y = 10'd0; 
+idle_row_bits =127'd0; 
+idle_pixel_color =2'd0; 
+in_idle = 1'b0;
+
+    //Check if inside the idle sprite position. 
+    if(!game_over && DrawX >= 268 && DrawX <= 395 && DrawY >= 96 && DrawY <=223) begin
+    in_idle = 1'b1;
+    idle_x = (DrawX - 10'd268) / 10'd2;
+    idle_y = (DrawY - 10'd94) / 10'd2; 
+    idle_row_bits = sprite_rom[idle_y];
+    idle_pixel_color = idle_row_bits[127 - 2*idle_x-:2];
+
+
+
+
+
+end
+
+end
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1083,6 +1138,16 @@ end
         Blue = 4'hf;
          end
      end
+    
+    else if (in_idle && idle_pixel_color == 2'b01)begin
+    Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
+
+
+    end
+
+
 
     else if (text_pixel_on)begin
     Red = 4'hf;
