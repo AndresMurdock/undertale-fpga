@@ -133,6 +133,9 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic in_word, text_pixel_on;
 
 
+    //Sprites
+    logic in_heart; 
+
 
 
 
@@ -413,24 +416,9 @@ assign beam_hit = beam_active && beam_collision;
 
 
 
-// Provided Lab 6 Course Code 
-//--------------------------------------------------------------------------------------------------------------------------------------- 
-                                                                                                                                       //
-     /*Generates (pixelated) circle by using the standard circle formula. This causes the synthesis tool to use up three               //
-    of the 120 available multipliers on the chip!  Since the multiplicants are required to be signed,                                  //
-	we have to first cast them from logic to int (signed by default) before they are multiplied). */	                               //
-    int DistX, DistY, Size;                                                                                                            //
-    assign DistX = DrawX - BallX;                                                                                                      //
-    assign DistY = DrawY - BallY;                                                                                                      // 
-    assign Size = Ball_size;                                                                                                           //
-                                                                                                                                       // 
-    always_comb begin:Ball_on_proc                                                                                                     //
-        if ( (DistX*DistX + DistY*DistY) <= (Size * Size) )                                                                            //                                                                                                                                      
-            ball_on = 1'b1;                                                                                                            //
-        else                                                                                                                           //
-            ball_on = 1'b0;                                                                                                            //
-     end                                                                                                                               //
-//--------------------------------------------------------------------------------------------------------------------------------------- 
+int Size;                                                                                                    
+assign Size = Ball_size;                                                                                                           
+                                                                                                                                       
 
 
 
@@ -982,6 +970,7 @@ always_comb begin
     font_row = 1'b0;
     font_col = 1'b0;
     font_addr = 11'd0; 
+    in_heart = 1'b0;
     // Set the in_word flag high if the game is over and the current pixel is inside the word range. Then do font ROM math for 'GAME'
     if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
         in_word = 1'b1; 
@@ -1001,6 +990,7 @@ always_comb begin
         font_row = (word_y / 8) + 2; 
         font_addr = glyph*16 + font_row; 
     end
+
     //Same thing but for 'OVER'
     else if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 176 && DrawY <=255) begin
         in_word = 1'b1;
@@ -1019,10 +1009,54 @@ always_comb begin
         font_col = (word_x % 64)/8;
         font_row = (word_y / 8) + 2;
         font_addr = glyph*16 + font_row;
-    end    
-    
-text_pixel_on = in_word && font_data[7 - font_col];
 
+    end 
+    //Same thing but for 'HP'
+    else if(!game_over && !game_win && DrawX >= 252 && DrawX <= 267 && DrawY >= 403 && DrawY <=410) begin
+        in_word = 1'b1;
+        word_x = DrawX - 10'd252;
+        word_y = DrawY - 10'd403;
+        letter_slot = word_x /8;
+
+        case(letter_slot)
+        2'd0: glyph = 8'h48;
+        2'd1: glyph = 8'h50;
+        default: glyph = 8'h48;
+        endcase
+
+        font_col = word_x % 8;
+        font_row = word_y + 2;
+        font_addr = glyph*16 + font_row;
+    end       
+       
+// Noticed that the provided font ROM already gives me a heart sprite so I'll just use that one and modify it for radius 6 ball.   
+    else if(!game_over && DrawX >= BallX - 10'd6 && DrawX <= BallX + 10'd6 &&DrawY >= BallY - 10'd6 && DrawY <= BallY +10'd6) begin
+        in_heart = 1'b1;
+        word_x = DrawX - (BallX - 10'd6);
+        word_y = DrawY - (BallY - 10'd6);
+        glyph = 8'h03;    
+        font_col = word_x /2;
+
+        if(word_x >= 7)begin
+        font_col = (word_x + 1)/2;
+        end
+        
+        if(word_y < 2)begin
+        font_row = 4'd4;
+        end
+
+        else if(word_y < 7)begin
+        font_row = 4'd5;
+        end
+
+        else begin
+        font_row = 9 + (word_y - 7)/2;
+        end
+    font_addr = glyph*16 + font_row;
+    end 
+
+text_pixel_on = in_word && font_data[7 - font_col];
+ball_on = in_heart && font_data[7 - font_col];
 end
 
 
@@ -1039,21 +1073,22 @@ end
          
          
      if(game_over ==1 )begin    
-         Red = 4'h0;
-         Green = 4'h0;
-         Blue = 4'h0;
-         
-         
-         if(text_pixel_on) begin
-         Red = 4'hf;
-         Green = 4'hf;
-         Blue = 4'hf;
+    Red = 4'h0;
+    Green = 4'h0;
+    Blue = 4'h0;
+     
+    if(text_pixel_on) begin
+        Red = 4'hf;
+        Green = 4'hf;
+        Blue = 4'hf;
          end
-
-
-
-
      end
+
+    else if (text_pixel_on)begin
+    Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
+    end
 
     else if (head_on)begin     
     Red = 4'hf;
@@ -1062,55 +1097,55 @@ end
     end      
 
     else if ((bone_on==1'b1)||(jump_bone_on==1'b1)) begin 
-            Red = 4'hf;
-            Green = 4'hf;
-            Blue = 4'hf;
+    Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
     end
 
-        else if(health_on) begin
-        Red = 4'hf;
-        Blue  = 4'h0;
+    else if(health_on) begin
+    Red = 4'hf;
+    Blue  = 4'h0;
 
-        if(health_fill)begin 
-        Green = 4'hf; 
-        end
+    if(health_fill)begin 
+     Green = 4'hf; 
+    end
 
-        else begin
-        Green = 4'h0; 
-        end
+    else begin
+    Green = 4'h0; 
+    end
     end 
 
 
     else if (arena_on) begin           
-        Red = 4'hf;
-        Green = 4'hf;
-        Blue = 4'hf;
-        end 
+    Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
+    end 
  
     else if (ball_on == 1'b1 && !attack3_resizing) begin
     if ((player_hit || (flash_timer != 4'd0)) && flash_color)begin
-        Red = 4'hf;
-        Green = 4'h0;
-        Blue = 4'h0;
+    Red = 4'hf;
+    Green = 4'h0;
+    Blue = 4'h0;
     end
     
     else begin
-        Red = 4'h0;
-        Green = 4'h2;
-        Blue = 4'hb;
-        end
+    Red = 4'h0;
+    Green = 4'h2;
+    Blue = 4'hb;
+    end
     end 
 
     else if (slam_warning_on) begin
-        Red = 4'hf;
-        Green = 4'h0;
-        Blue = 4'h0;
+    Red = 4'hf;
+    Green = 4'h0;
+    Blue = 4'h0;
     end
 
     else if (slam_tooth_on) begin
-        Red = 4'hf;
-        Green = 4'hf;
-        Blue = 4'hf;
+    Red = 4'hf;
+    Green = 4'hf;
+    Blue = 4'hf;
     end
 
     else if(beam_on)begin
@@ -1120,10 +1155,10 @@ end
     end
 
  else begin 
-            Red = 4'h0; 
-            Green = 4'h0;
-            Blue = 4'h0;
-        end
+    Red = 4'h0; 
+    Green = 4'h0;
+    Blue = 4'h0;
+    end
 
 
 
