@@ -37,7 +37,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 	logic [4:0] flash_timer;
 	logic [3:0] flash_count; 
 	logic [6:0] player_hp; 
-	logic player_hit_coolDown, game_over; 
+	logic player_hit_coolDown; 
   
     // How long bone wave recycles for 
     logic [9:0] attack1_frames; 
@@ -116,6 +116,26 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic [9:0] top_Y1, top_Y2, top_Y3, top_Y4; 
     logic [9:0] bot_Y1, bot_Y2, bot_Y3, bot_Y4; 
     logic enabled1, enabled2, enabled3, enabled4; 
+
+
+
+
+    //Game win/loss screen stuff. 
+    logic game_win, game_over; 
+    assign game_win = (attack3_done && (player_hp>0)); 
+    logic [10:0] font_addr; 
+    logic [7:0] font_data; 
+    logic [9:0] word_x, word_y;
+    logic [1:0] letter_slot;
+    logic [7:0] glyph;
+    logic [2:0] font_col;
+    logic [3:0] font_row;
+    logic in_word, text_pixel_on;
+
+
+
+
+
     
 
     // Attack2 head and beam signal assignements
@@ -767,7 +787,7 @@ end
 
 /*
 Jump_bone_proc handles the drawing and collision detection for Attack3. Each instance of bone_cross_jump supplies the posiiton of its moving column. 
-We use that position to check if the current pixel is apart of the bone pair and to detect collisions with the player. 
+Then use that position to check if the current pixel is apart of the bone pair and to detect collisions with the player. 
 
 jump_bone_proc 
 
@@ -920,11 +940,99 @@ end
 // ------------------------------------------------------------------------------------------------
 
 
+//Font_ROM Instance. 
+font_rom characters(
+.addr(font_addr),
+.data(font_data)
+);
+
+
+
+/*
+
+
+Will Draw the game over characters at 8x scale, so that EACH LETTER is 64 pixels WIDE. 
+Position the top left of 'G' at (192, 80) position the top right of E at (447, 80). 
+For each pixel, determine where it is inside the character.
+
+font_X = DrawX - 192 which is the position of the pixel INSIDE the character. 
+Letter in ROM = font_X / 64. 
+How far into the letter pixel is = font_X % 64
+font_Y = (font_X % 64) / 8 
+
+
+Check if pixel is somewhere in the rectangular range of where we are placing the word on the screen, then lookup. 
+
+
+Key Signals: 
+- 
+- word_x & word_y: The pixel's coordinate relative to top left corner of the word. 
+- letter_slot is which letter in the word 'GAME'
+- glyph is the letter's code
+- font_row & font_col pick a pixel inside the letter's bit map
+
+
+*/
+always_comb begin
+    in_word = 1'b0; 
+    word_x = 1'b0;
+    word_y = 1'b0;
+    letter_slot = 1'b0;
+    glyph = 1'b0;
+    font_row = 1'b0;
+    font_col = 1'b0;
+    font_addr = 11'd0; 
+    // Set the in_word flag high if the game is over and the current pixel is inside the word range. Then do font ROM math for 'GAME'
+    if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
+        in_word = 1'b1; 
+        word_x = DrawX - 10'd192;
+        word_y = DrawY - 10'd80;
+        letter_slot = word_x /64; 
+ 
+        case(letter_slot) 
+        2'd0: glyph = 8'h47; 
+        2'd1: glyph = 8'h41; 
+        2'd2: glyph = 8'h4D;  
+        2'd3: glyph = 8'h45; 
+        default: glyph = 8'h47; 
+        endcase   
+
+        font_col = (word_x % 64)/8; 
+        font_row = (word_y / 8) + 2; 
+        font_addr = glyph*16 + font_row; 
+    end
+    //Same thing but for 'OVER'
+    else if(game_over && DrawX >= 192 && DrawX <= 447 && DrawY >= 176 && DrawY <=255) begin
+        in_word = 1'b1;
+        word_x = DrawX - 10'd192;
+        word_y = DrawY - 10'd176;
+        letter_slot = word_x /64;
+
+        case(letter_slot)
+        2'd0: glyph = 8'h4F;
+        2'd1: glyph = 8'h56;
+        2'd2: glyph = 8'h45;
+        2'd3: glyph = 8'h52;
+        default: glyph = 8'h4F;
+        endcase
+
+        font_col = (word_x % 64)/8;
+        font_row = (word_y / 8) + 2;
+        font_addr = glyph*16 + font_row;
+    end    
+    
+text_pixel_on = in_word && font_data[7 - font_col];
+
+end
 
 
 
 
-  
+
+
+
+
+
  // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, health bar, black background   
     always_comb
     begin:RGB_Display                
@@ -934,6 +1042,17 @@ end
          Red = 4'h0;
          Green = 4'h0;
          Blue = 4'h0;
+         
+         
+         if(text_pixel_on) begin
+         Red = 4'hf;
+         Green = 4'hf;
+         Blue = 4'hf;
+         end
+
+
+
+
      end
 
     else if (head_on)begin     
