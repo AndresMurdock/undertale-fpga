@@ -9,7 +9,7 @@
 //    For use with ECE 385 USB + HDMI                                    --
 //    University of Illinois ECE Department                              --
 //-------------------------------------------------------------------------
-
+// Modified by Andres Murdock
 
 module mb_usb_hdmi_top(
     input logic Clk,

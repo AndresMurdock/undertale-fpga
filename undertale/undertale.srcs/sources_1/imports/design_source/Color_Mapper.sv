@@ -293,11 +293,6 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
 );
 
-
-// If there is still at least bone pair to launch, set the launch flag and choose which instance is ready to relaunch. 
-assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
-assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
-assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
 //---------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -621,10 +616,13 @@ endcase
     // Check the pixel is inside the arena, inside the pair's width, and above or below the gap. 
     if(attack1_active && (DrawX>=242 && DrawX<=398) && (DrawY>=230 && DrawY<=386) && (int'(DrawX)>=pair_x && int'(DrawX)<=pair_x+7) && ((int'(DrawY)<=gap_y-23) || (int'(DrawY)>=gap_y+22)))begin
         
+        // AI(Generated)-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
         // Make it more "bone" shaped by narrowing the middle part of the rectangle (Pixels 1-6) and then at the tip don't draw some pixels to form tiny bumps. 
         if(((int'(DrawX)>=pair_x+1 && int'(DrawX)<=pair_x+6) || (int'(DrawY)>=gap_y-25 && int'(DrawY)<=gap_y-23)||(int'(DrawY)>=gap_y+22 && int'(DrawY)<=gap_y+24)) && ((int'(DrawY)!=gap_y-23 && int'(DrawY)!=gap_y+22) || (int'(DrawX)>=pair_x+1 && int'(DrawX)<=pair_x + 2) || (int'(DrawX)>=pair_x+5 && int'(DrawX)<=pair_x+6)))begin
         bone_on = 1'b1;
         end
+        //-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
     end
 
 
@@ -864,8 +862,12 @@ Bone_Cross_Jump from_right2 (
 );
 
 
-
-
+// (AI generated) Schedules the 4 bone bone_cross_jump instances above to create 8 total jumps. 
+//--------------------------------------------------------------------------------------
+assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
+assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
+assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
+// -------------------------------------------------------------------------------------
 
 //This counts how many Attack3 obstacles have launched, spaces them, and checks when they leave the arena.
 always_ff @(posedge frame_clk or posedge Reset) begin
@@ -957,7 +959,7 @@ end
 
 
 // (AI-generated) collision detection for Attack3.
-// -----------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------
 always_comb begin: jump_hit_proc
     logic ena, top_ena, bot_ena;
     logic [9:0] col_x, top_y, bot_y;
@@ -1281,7 +1283,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
 
 
 
-//Handle timing of the game over animation events. 
+//Handle timing of the game over animation events + update the step change of each pixel's X and Y coordinates. 
 always_ff @(posedge frame_clk or posedge Reset) begin
     if(Reset)begin
     gover_counter <= 10'd0; 
