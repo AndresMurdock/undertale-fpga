@@ -296,7 +296,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
 
 
-// If there is still more than 1 bone pair to launch, set the launch flag and choose which instance is ready to relaunch. 
+// If there is still at least bone pair to launch, set the launch flag and choose which instance is ready to relaunch. 
 assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
 assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
 assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
@@ -472,7 +472,7 @@ always_comb begin
         end
 
         2'd1: begin
-            // Two heads approach the arena from the upper corners.
+            // Four heads approach the arena from the upper corners.
         head_pixel =
         (((DrawY >= top_head_Y - 10'd24) && (DrawY <= top_head_Y + 10'd24)) ||
         ((DrawY >= bottom_head_Y - 10'd24) && (DrawY <= bottom_head_Y + 10'd24))) &&
@@ -552,7 +552,7 @@ X: [274,365]
 Y: [402,411]
 Each column of the health bar represents one health point. 
 
-health_filled measures the distance of the current pixel to the left edge of the bar to track loss of health. 
+health_fill is 1 when the pixel is inside the bar and its column position is less than player_hp
 */
     always_comb
     begin: health_on_proc
@@ -692,7 +692,7 @@ end
 This uses the player_hit signal from the attacks to control the player's flashing color behavior to indicate they were hit. 
 
 - flash_timer is reloaded to 30 every frame where a hit is recorded, and on frames where no hits are recorded it counts down to zero. 
-- flash_count counts up to 11 while a hit was recorded before resetting and setting flash_color to high. 
+- flash_count counts up to 11 while a hit was recorded before resetting and toggling flash_color. 
 - flash_color chooses the color during the flashing effect so that when set 1 = red and 0 = normal to flash between colors. 
 
 */
@@ -703,7 +703,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     flash_color <= 1'b0;
     end
     else begin
-        // Contact reloads the timer and lowers hp; otherwise count down.
+        // Contact reloads the timer; otherwise count down.
         if (player_hit) begin
         flash_timer <= 5'd30;
         end 
@@ -860,7 +860,7 @@ Bone_Cross_Jump from_right2 (
 
 
 
-//This counts how many Attack3 obstacles have passed, spaces them, and checks when they leave the arena.
+//This counts how many Attack3 obstacles have launched, spaces them, and checks when they leave the arena.
 always_ff @(posedge frame_clk or posedge Reset) begin
     if(Reset) begin
     jump_count<=4'd0;
@@ -1080,7 +1080,7 @@ always_comb begin: Font_ROM_Lookup
     //Once the game over animation ends, the word 'GAME' in big letters runs from X[192,447] and Y[80–159]. 
     if(game_over && gover_explode_done&& DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
     
-        //If the current pixel inside this region, calculate the location of the pixel relative to this region inside the word and which 64x64 letter it is a part of. 
+        //Find the pixel's position inside the word and choose its 64 pixel wide letter position. 
         in_word = 1'b1; 
         word_x = DrawX - 10'd192;
         word_y = DrawY - 10'd80;
@@ -1324,7 +1324,7 @@ Similar to the font ROM, use idle_y to read a single row of the sprite while idl
 
 Key Signals: 
 - in_idle says whether the current pixel is even part of the sans sprite. 
-- idle_x and idle_y are the current row and column of the stored sprite. 
+- idle_x and idle_y are the current column and row of the stored sprite.
 - idle_row_bits holds the entire 128 bits of 1 row of the sprite. 
 - idle_pixel_color are the two bits corresponding to the color of that pixel inside the ROM. 
 
