@@ -11,7 +11,7 @@ changes to obstacle position and speed, this module will be configurable.
 This module only handles positioning, speed, and gap width of one moving column. 
 Collision detection and player movement are handled in other modules. 
 
-- There is one obstacle variation called a blue bone that doesn't affect the logic too much in this module but does affect collision detection and RGB in color_mapper.sv
+- There is one obstacle variation called a blue bone that doesn't affect the logic too much in this module but does affect collision detection and RGB in color_mapper.sv (I ran out of time to implement a blue bone attack though)
 */
 
 

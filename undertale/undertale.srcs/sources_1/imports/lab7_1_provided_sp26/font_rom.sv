@@ -1,3 +1,6 @@
+
+// This module was provided by the ECE 385 Course Staff. 
+
 module font_rom ( input [10:0]	addr,
 				  output [7:0]	data
 					 );
@@ -9,14 +12,7 @@ module font_rom ( input [10:0]	addr,
 
 
 
-/*
-G = char chode x47 so ROM ADDR = 1140. 
 
-
-
-
-
-*/
 
 	// ROM definition				
 	parameter [0:2**ADDR_WIDTH-1][DATA_WIDTH-1:0] ROM = {

@@ -11,7 +11,9 @@ module wall_slam (
 This is a moore FSM that controls the wall slam + spikes attack. It tells ball.sv when to push the player, 
 tells the color mapper when to show the warning and spikes, and tells the top level when the bone wave can begin.
 
-The order of the states is idle -> fling -> warn -> show spikes -> finish
+The order of the states is idle -> fling -> warn -> show spikes -> finish   
+I defined the basic states and transitions using the same enumeration logic from lab 5 with the LC3 Controller. 
+
 
 Idle: 
 The FSM is waiting for the start signal 

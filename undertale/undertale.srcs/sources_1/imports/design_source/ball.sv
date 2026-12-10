@@ -98,17 +98,19 @@ Key Signals:
     Ball_Y_Motion_next = 0;
 
 // Left and Right movement
-if (a_pressed && !d_pressed)
-    Ball_X_Motion_next = -Ball_X_Step;
-else if (d_pressed && !a_pressed)
-    Ball_X_Motion_next = Ball_X_Step;
-
+if (a_pressed && !d_pressed) begin
+Ball_X_Motion_next = -Ball_X_Step;
+end
+else if (d_pressed && !a_pressed) begin 
+Ball_X_Motion_next = Ball_X_Step;
+end
 // Up and down movement
-if (w_pressed && !s_pressed)
-    Ball_Y_Motion_next = -Ball_Y_Step;
-else if (s_pressed && !w_pressed)
+if(w_pressed && !s_pressed) begin 
+Ball_Y_Motion_next = -Ball_Y_Step;
+end
+else if (s_pressed && !w_pressed) begin 
     Ball_Y_Motion_next = Ball_Y_Step; 
-
+end
 
      
     // When boss performs a wall slam, ignore any user input. Based on the wall slam direction, player is moved 12 pixels in that direction. 
@@ -162,6 +164,9 @@ else if (s_pressed && !w_pressed)
 
 
     /*
+    (AI Assisted, but not generated): I originally implemented the jump logic using a 1 to 1 pixel ratio, however the gravity on the jumps was too harsh. 
+    AI suggested I use quarter pixels instead and I made that change.  
+
     During Attack3, the player is locked in the center X position of the screen and can only press W to jump through moving obstacles.     
     Since the jumping takes more precision input jumps, used quarter pixels instead of single pixels so that scale is value 4 = 1 pixel. 
 
@@ -177,11 +182,13 @@ else if (s_pressed && !w_pressed)
 
 //  Calculate the height step size and height position for the next frame. The sequential block Move_ball takes these values to update the player's position and speed for the next frame.    
     always_comb begin
-    if (!w_pressed && (jump_speed > 10'sd0))
+    if(!w_pressed && (jump_speed > 10'sd0)) begin 
     effective_speed = jump_speed - 10'sd3;
-    else
+    end
+    else begin 
     effective_speed = jump_speed;
     next_height = jump_height + effective_speed;
+    end
     end    
     
 
@@ -190,23 +197,22 @@ else if (s_pressed && !w_pressed)
 
 
 //The combinational block calculates a potential next height, but the decision of what to do with it is determined in the sequential block. 
-
     always_ff @(posedge frame_clk or posedge Reset) begin: Move_Ball
         if (Reset)  
         begin          
-			BallY <= Ball_Y_Center;
-			BallX <= Ball_X_Center;
-            jump_speed <= 8'sd0; 
-            jump_height <= 8'sd0; 
+		BallY <= Ball_Y_Center;
+		BallX <= Ball_X_Center;
+        jump_speed <= 8'sd0; 
+        jump_height <= 8'sd0; 
         end
         
         //During the resize of the arena, set the player to be in the center and clear jump speed and height. 
         else if (attack3_resizing)
         begin
-            BallX <= Ball_X_Center;
-            BallY <= Ball_Y_Max - BallS;
-            jump_speed <= 8'sd0; 
-            jump_height <= 8'sd0;
+        BallX <= Ball_X_Center;
+        BallY <= Ball_Y_Max - BallS;
+        jump_speed <= 8'sd0; 
+        jump_height <= 8'sd0;
         end
 
         //Once the attack begins, lock the player in that spot, begin jump logic. 

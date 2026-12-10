@@ -307,7 +307,7 @@ assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
 /*
 This block manages the resizing of arena from a square to a rectangle during different attack phases. 
 Attack Phases that require a rectangle arena can request an expansion, which will set the target offset to 40 pixels.
-To animate the resizing, we need to update the horizontal bounds by changing them gradually.
+To animate the resizing, it updates the horizontal bounds by changing them gradually.
 
 - arena_expand_offset measures how far we've currently expanded. 
 - target_expand_offset is the final distance we want to expand to.
@@ -315,7 +315,7 @@ To animate the resizing, we need to update the horizontal bounds by changing the
 */
 
 //Lower the ceiling by 3 pixels for every 2 pixels the sides move. 
-assign arena_top_offset = arena_expand_offset+(arena_expand_offset >> 1);
+assign arena_top_offset = arena_expand_offset+(arena_expand_offset / 2);
 
 always_comb begin
 target_expand_offset = 6'd0; 
@@ -355,9 +355,10 @@ resize_counter <= resize_counter +1;
 end
 end
 
-
+// (AI Generated) Bone_shape function.   
+//---------------------------------------------------------------------------------------------------------------------------------------
 /* 
-Most of the bones are just rectangles, but for graphics purposes I made a small function
+Most of the bones are just rectangles, but for graphics purposes I asked AI to create a function to alter the rectangle to look a little more like a bone for graphics purposes. 
 that takes a column and the row of the rectangle tip edge as inputs and returns signal to tell the 
 color mapper whether to draw that pixel or not. Thus giving the tip of the rectangle a bone-ish texture look. 
 
@@ -384,7 +385,7 @@ case (tip_row)
 default: bone_shape = (column >= 3'd2 && column <= 3'd5);
 endcase
 endfunction
-
+//---------------------------------------------------------------------------------------------------------------------------------------
 
 
 
@@ -472,7 +473,7 @@ always_comb begin
         end
 
         2'd1: begin
-            // Four heads approach the arena from the upper corners.
+            // Four heads approach the arena from all four corners.
         head_pixel =
         (((DrawY >= top_head_Y - 10'd24) && (DrawY <= top_head_Y + 10'd24)) ||
         ((DrawY >= bottom_head_Y - 10'd24) && (DrawY <= bottom_head_Y + 10'd24))) &&
@@ -773,9 +774,16 @@ end
 This manages the attack2 timing for the floating bone heads. 
 
 Once the attack begins, minion_fly_timer starts counting and the first 24 frames are when the minions on screen fly into position. 
-It waits until the first attack ends before continuing to the lazer beam firing sequence. 
+It waits until the first attack ends before continuing to the lazer beam volley firing sequence. 
 
-When the lazer beam attack finishes, the timer resets and the next head flies in.  
+When the lazer beam volley  finishes, the timer resets and the next heads fly in. After all of them finish, it requests an arena expansion before attack 3 begins. 
+
+Key Signals: 
+- beam_volley indicates what the current firing sequence is 0 = four straight beams, 1= diagonal beams, 2 = tall beams, and 3 = volley_finished. 
+- heads_visible is a flag to say that attack1 is finishing and to begin moving the lazer beam heads on screen. 
+- minion_fly_timer is a frame counter for attack2 and resets to zero after every beam volley. 
+- beam_end_frame is the last frame before the next volley. 
+
 */
 always_ff @(posedge frame_clk or posedge Reset) begin
     if(Reset) begin
@@ -786,8 +794,8 @@ always_ff @(posedge frame_clk or posedge Reset) begin
 
     else if (heads_visible) begin
     if(minion_fly_timer == beam_end_frame-7'd1) begin
-        minion_fly_timer<=7'd0;
-        beam_volley <= beam_volley + 2'd1;
+    minion_fly_timer<=7'd0;
+    beam_volley <= beam_volley + 2'd1;
 
         if(beam_volley == 2'd2)begin
         request_expansion <= 1'b1; 
@@ -797,7 +805,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
         else if ((minion_fly_timer<7'd24) || (BoneX>=10'd567)) begin
         minion_fly_timer <= minion_fly_timer + 7'd1;
         end
-    end
+end
 end
 
 
@@ -1046,8 +1054,10 @@ font_rom characters(
 );
 
 
-
+ 
 /*
+(AI Assisted), while the code and calculation logic decisions are authored by me, some of the actual indexing formulas were provided by AI when it pertains to scaling and resizing text. 
+
 This block uses the Font_Rom form project 7 to draw "GAME OVER", BOSS speech buble dialogue, 
 the HP label by the health bar, and the heart sprite since it was already inside the provided 
 Lab 7 ROM. 
@@ -1286,7 +1296,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     speck3_y <= 10'd242; 
     end
     
-   else if (game_over && gover_counter < 10'd124) begin
+   else if(game_over && gover_counter < 10'd124) begin
     gover_counter <= gover_counter + 10'd1;
 
 // Manually set the step sizes of the exploded heart specks
@@ -1295,7 +1305,7 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     speck2_x <= speck2_x + 10'd2;
     speck3_x <= speck3_x + 10'd1;
 
-    if(gover_counter >= 10'd52) begin
+    if(gover_counter>=10'd52) begin
     speck1_y <= speck1_y + 10'd4;
     speck2_y <= speck2_y + 10'd5;
     speck3_y <= speck3_y + 10'd4;
