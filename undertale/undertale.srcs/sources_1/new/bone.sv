@@ -34,24 +34,27 @@ module bone (
     logic [9:0] BoneX_next; // The position requested before wrapping. 
     assign BoneX_next = BoneX + 10'd4 + next_step;  
               
+          
+    
 
+    always_comb begin 
+        start_requested = 1'b0; 
 
+        //Loop through all four key pressed slots in the keycode gpio and check if any of them is a movement key. Each key slot  is 8 bits long. 
 
-              
-    always_comb begin
-        start_requested = 1'b0;
-
-        // Check all four keyboard positions for a movement key press.
-        for(int i = 0; i < 4; i = i + 1)begin
-           
-            case (keycode[i*8+:8])
-             8'h1A, 8'h16, 8'h04, 8'h07: start_requested = 1'b1;
-            default: begin end
-            endcase
-
+        for(int i =0; i< 4; i++) begin
+        case(keycode[i*8+:8]) 
+        //WASD 
+        8'h1A: start_requested = 1'b1; 
+        8'h16: start_requested = 1'b1;
+        8'h04: start_requested = 1'b1;
+        8'h07:start_requested = 1'b1;
+        default: begin end //Do nothing
+        endcase
         end
-    end
 
+
+    end
 
 
     always_ff @(posedge frame_clk or posedge Reset) begin

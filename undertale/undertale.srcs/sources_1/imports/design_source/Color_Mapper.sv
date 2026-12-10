@@ -1057,8 +1057,8 @@ font_rom characters(
 
  
 /*
-(AI Assisted), while the code and calculation logic decisions are authored by me, some of the actual indexing formulas were provided by AI when it pertains to scaling and resizing text. 
-Ex: 
+(AI Assisted), while the code and calculation logic decisions are authored by me, AI supplied some glyph indexing and scaling formulas, 
+including the row and column mapping for the 13×13 player heart to scale the glyph correctly. 
 
 
 This block uses the Font_Rom form project 7 to draw "GAME OVER", BOSS speech buble dialogue, 

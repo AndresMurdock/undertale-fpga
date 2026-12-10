@@ -64,8 +64,12 @@ module mb_usb_hdmi_top(
         else if (slam_done)
             slam_intro_done <= 1'b1;
     end
-    assign reset_ah = reset_rtl_0;
     //-------------------------------------------------------------------
+
+
+
+
+    assign reset_ah = reset_rtl_0;
     
     //Keycode HEX drivers
     hex_driver HexA (
