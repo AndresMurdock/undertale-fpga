@@ -29,7 +29,13 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
                        output logic attack3_resizing, attack3_active, 
                        output logic stop_bone_recycle);
 
-    // Object drawing flags
+    //AI GENERATED .mem file and command!
+    //-------------------------------------------------------------
+    logic [127:0] sprite_rom [0:895];
+    initial $readmemb("custom_sprite_rom_diagonal.mem", sprite_rom, 0, 895);
+    //-------------------------------------------------------------
+
+    // Drawing flags
     logic ball_on, arena_on, bone_on, health_on, health_fill, attack1_active, head_on; 
     
     // Player hit signals
@@ -144,6 +150,13 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic gover_heart_done, gover_heart_crack_done, gover_explode_done; 
     logic gover_crack_pixel;
 
+    /*
+    These assignments are for the game over animation. The animation has three stages 
+    Heart -> Cracked Heart -> Heart explodes. The bottom 3 assginments are flags to indicate the 
+    ending of those animation stages. 
+
+    Alternativly, gover_crack_pixel checks if its in one of the three columns down the center of the heart sprite. 
+    */
     assign gover_crack_pixel = gover_heart_done && ((DrawX >= 10'd318 && DrawX <= 10'd320 && DrawY < 10'd232) || (DrawX >= 10'd320 && DrawX <= 10'd322 && DrawY >= 10'd232 && DrawY <= 10'd241) ||(DrawX >= 10'd319 && DrawX <= 10'd321 && DrawY >= 10'd242));
     assign gover_heart_done = (gover_counter >= 10'd20);
     assign gover_heart_crack_done = (gover_counter >= 10'd44);
@@ -151,34 +164,34 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
 
 
-    
+    //3 exploded heart specks
     logic [9:0] speck1_x, speck2_x, speck3_x;
     logic [9:0] speck1_y, speck2_y, speck3_y;
     logic speck1_pixel, speck2_pixel, speck3_pixel;
     logic gover_burst_pixel;
 
-assign speck1_pixel = (DrawX >= speck1_x && DrawX < speck1_x+10'd3) && (DrawY>=speck1_y && DrawY < speck1_y + 10'd3);
-assign speck2_pixel = (DrawX >= speck2_x && DrawX < speck2_x + 10'd3)&& (DrawY >= speck2_y && DrawY < speck2_y + 10'd3);
-assign speck3_pixel = (DrawX >= speck3_x && DrawX < speck3_x + 10'd3) && (DrawY >= speck3_y && DrawY < speck3_y + 10'd3);
-assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode_done&&(speck1_pixel||speck2_pixel||speck3_pixel);
+    
+    //Each speck on the screen is actually a 3x3 pixel square. These check if the current pixel is inside that square and then sets a flag that it should be drawn red.  
+    assign speck1_pixel = (DrawX >= speck1_x && DrawX < speck1_x+10'd3) && (DrawY>=speck1_y && DrawY < speck1_y + 10'd3);
+    assign speck2_pixel = (DrawX >= speck2_x && DrawX < speck2_x + 10'd3)&& (DrawY >= speck2_y && DrawY < speck2_y + 10'd3);
+    assign speck3_pixel = (DrawX >= speck3_x && DrawX < speck3_x + 10'd3) && (DrawY >= speck3_y && DrawY < speck3_y + 10'd3);
+    assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode_done&&(speck1_pixel||speck2_pixel||speck3_pixel);
 
 
 
 
-    //Sprites
+ 
     logic in_heart; 
 
-    //AI GENERATED .mem file and command!
-    //-------------------------------------------------------------
-    logic [127:0] sprite_rom [0:895];
-    initial $readmemb("custom_sprite_rom_diagonal.mem", sprite_rom, 0, 895);
-    //-------------------------------------------------------------
+    //sprite ROM accessing math signals. 
 
+    // Idle Boss Sprite 
     logic in_idle; 
     logic [9:0] idle_x, idle_y; 
     logic [127:0] idle_row_bits;
     logic [1:0] idle_pixel_color;
 
+    // First Lazer Beam Attack Head Sprites 
     logic in_left_head;
     logic [9:0] left_head_x , left_head_y; 
     logic [127:0] left_head_row_bits; 
@@ -200,7 +213,7 @@ assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode
     logic [1:0]up_head_pixel_color; 
     logic in_up_head;
 
-    //Diagonal
+    //Diagonal Lazer Beam Attack Head Sprites
     logic UL_in_head;
     logic [9:0] UL_head_x, UL_head_y;
     logic [127:0] UL_head_row_bits;
@@ -221,7 +234,7 @@ assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode
     logic [127:0] LR_head_row_bits;
     logic [1:0] LR_head_pixel_color;
 
-    //Taller
+    //Taller Lazer Beam Attack Head Sprites
     logic TL_in_head;
     logic [9:0] TL_head_x, TL_head_y;
     logic [127:0] TL_head_row_bits;
@@ -233,11 +246,14 @@ assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode
     logic [1:0] TR_head_pixel_color;
 
 
-    //Speech Bubble
+    //Speech Bubble made out of rectangles
     logic bubble_on;
     logic [4:0] dialogue_slot;
     assign bubble_on = game_win && !victory_text_done && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd355 && DrawX <= 10'd381 && DrawY >= 10'd148 && DrawY <= 10'd151));
 
+
+    // (AI Generated) flying head assignments for attack2 and collision detection for the laser beams:
+    //--------------------------------------------------------------------------------------------------------------------------------------- 
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
     assign offset = travel_frames;
@@ -250,8 +266,6 @@ assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode
     assign heads_visible = stop_bone_recycle && (BoneX >= 10'd426) && (beam_volley != 2'd3);
 
 
-// (AI Assisted) flying head assignments for attack2 and collision detection for the laser beams:
-//---------------------------------------------------------------------------------------------------------------------------------------           
     assign first_head_on = ( 
     ((DrawX >= left_head_X - 10'd24) && (DrawX <= left_head_X + 10'd24) && (DrawY >= 10'd238) && (DrawY <= 10'd286)) ||
     ((DrawX >= right_head_X - 10'd24) && (DrawX <= right_head_X + 10'd24) && (DrawY >= 10'd330) && (DrawY <= 10'd378)) ||
@@ -282,11 +296,10 @@ assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode
 
 
 
-//attack3 assignments. 
+// If there is still more than 1 bone pair to launch, set the launch flag and choose which instance is ready to relaunch. 
 assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
 assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
 assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
-
 
 
 
@@ -377,7 +390,7 @@ endfunction
 
 
 
-// (AI Assisted) Wall slam rendering and collision detection  
+// (AI Generated) Wall slam rendering and collision detection  
 //--------------------------------------------------------------------------------------------------------------------------------------- 
 // Measure depth inward from the selected wall. The warning and spikes
 // share this strip, which keeps the visible danger area and hit check aligned.
@@ -444,7 +457,7 @@ assign ball_diag_left  = $signed({2'b00, BallX}) +
 
 
 
-// (AI Assisted) Attack2 Beam Patterns and collisions 
+// (AI Generated) Attack2 Beam Patterns and collisions 
 //--------------------------------------------------------------------------------------------------------------------------------------- 
 always_comb begin
     head_pixel     = 1'b0;
@@ -512,7 +525,7 @@ assign beam_hit = beam_active && beam_collision;
 
 
 
-
+// Assign the size of the player
 int Size;                                                                                                    
 assign Size = Ball_size;                                                                                                           
                                                                                                                                        
@@ -527,6 +540,9 @@ assign Size = Ball_size;
 else
     arena_on = 1'b0;
      end 
+
+
+
 
 
 /*Draws the player health bar under the arena by checking if the current pixel is inside the bar AND if the health bar is filled.
@@ -611,7 +627,10 @@ endcase
         end
     end
 
-// (AI Assisted) Attack1 Collision Detection Calculations
+
+
+
+// (AI Generated) Attack1 Collision Detection Calculations
 //---------------------------------------------------------------------------------------------------------------------------------------        
     // Collision Detection Math, using circular hit box and clamping with temporary closest position updates.     
     if(attack1_active && (pair_x <= 398) && (pair_x + 7 >= 242)) begin
@@ -797,7 +816,6 @@ Bone_Cross_Jump from_left1 (
 .bone_x(bone_x_left1), .top_y_on(top_y_left1), .bottom_y_on(bottom_y_left1)
 );
 
-
 Bone_Cross_Jump from_right1 (
 .frame_clk(frame_clk),
 .Reset(Reset), 
@@ -841,8 +859,8 @@ Bone_Cross_Jump from_right2 (
 
 
 
-//This counts how many obstacles have passed, spaces them, and checks when they leave the arena.
 
+//This counts how many Attack3 obstacles have passed, spaces them, and checks when they leave the arena.
 always_ff @(posedge frame_clk or posedge Reset) begin
     if(Reset) begin
     jump_count<=4'd0;
@@ -870,24 +888,18 @@ end
 
 
 
+
+
+
 /*
-Jump_bone_proc handles the drawing and collision detection for Attack3. Each instance of bone_cross_jump supplies the posiiton of its moving column. 
-Then use that position to check if the current pixel is apart of the bone pair and to detect collisions with the player. 
-
-jump_bone_proc 
-
-
-//attack3 signals 
-    logic [9:0] col_X1, col_X2, col_X3, col_X4; 
-    logic [9:0] top_Y1, top_Y2, top_Y3, top_Y4; 
-    logic [9:0] bot_Y1, bot_Y2, bot_Y3, bot_Y4; 
-    logic enabled1, enabled2, enabled3, enabled4; 
-    logic jump_bone_on; 
+jump_bone_proc handles the drawing logic for Attack3. Each instance of bone_cross_jump gives the posiiton of its moving column. 
+Then use that position to check if the current pixel is inside the bone pair. 
 */
 
 always_comb begin: jump_bone_proc
 jump_bone_on = 1'b0; 
-//Renamed the instance outputs signals to make life easier.   
+
+//Renamed the instance coordinate signals to make life easier.   
 enabled1 = busy_left1; 
 enabled2 = busy_right1;
 
@@ -937,7 +949,7 @@ end
 end
 
 
-// AI-generated collision detection for Attack3.
+// (AI-generated) collision detection for Attack3.
 // -----------------------------------------------------------------------
 always_comb begin: jump_hit_proc
     logic ena, top_ena, bot_ena;
@@ -1025,6 +1037,8 @@ end
 // ------------------------------------------------------------------------------------------------
 
 
+
+
 //Font_ROM Instance. 
 font_rom characters(
 .addr(font_addr),
@@ -1034,31 +1048,24 @@ font_rom characters(
 
 
 /*
+This block uses the Font_Rom form project 7 to draw "GAME OVER", BOSS speech buble dialogue, 
+the HP label by the health bar, and the heart sprite since it was already inside the provided 
+Lab 7 ROM. 
 
-
-Will Draw the game over characters at 8x scale, so that EACH LETTER is 64 pixels WIDE. 
-Position the top left of 'G' at (192, 80) position the top right of E at (447, 80). 
-For each pixel, determine where it is inside the character.
-
-font_X = DrawX - 192 which is the position of the pixel INSIDE the character. 
-Letter in ROM = font_X / 64. 
-How far into the letter pixel is = font_X % 64
-font_Y = (font_X % 64) / 8 
-
-
-Check if pixel is somewhere in the rectangular range of where we are placing the word on the screen, then lookup. 
-
+Each glyph is 16 rows by 8 pixels wide. The glyph code and row number pick one row from the ROM. 
+The column selects a single bit from that row and RGB_Display picks the color for the current pixel using that bit. 
 
 Key Signals: 
-- 
-- word_x & word_y: The pixel's coordinate relative to top left corner of the word. 
-- letter_slot is which letter in the word 'GAME'
-- glyph is the letter's code
-- font_row & font_col pick a pixel inside the letter's bit map
-
-
+- word_x and word_y are the x,y coordinates of the current pixel inside the region we are actually displaying the word. 
+- Letter_slot and dialogue_slot choose a specific letter inside the word. 
+- glyph is the character code for the chosen letter.
+- font_row and font_col choose a specific pixel inside the glyph after scaling it and choosing its position.
+- font_addr chooses the row inside the font_rom and font_data is the bits from that row. 
+- in_word and in_heart are flags to say that the current pixel is either inside the heart sprite or the text. 
+- text_pixel_on and ball_on are flags to say if the chosen glyph bit is 1 or 0 for that sprite. 
 */
-always_comb begin
+
+always_comb begin: Font_ROM_Lookup  
     in_word = 1'b0; 
     word_x = 1'b0;
     word_y = 1'b0;
@@ -1069,13 +1076,17 @@ always_comb begin
     font_addr = 11'd0; 
     in_heart = 1'b0;
     dialogue_slot = 5'd0;
-    // Set the in_word flag high if the game is over and the current pixel is inside the word range. Then do font ROM math for 'GAME'
-    if(game_over &&  gover_explode_done&& DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
+
+    //Once the game over animation ends, the word 'GAME' in big letters runs from X[192,447] and Y[80–159]. 
+    if(game_over && gover_explode_done&& DrawX >= 192 && DrawX <= 447 && DrawY >= 80 && DrawY <=159) begin
+    
+        //If the current pixel inside this region, calculate the location of the pixel relative to this region inside the word and which 64x64 letter it is a part of. 
         in_word = 1'b1; 
         word_x = DrawX - 10'd192;
         word_y = DrawY - 10'd80;
         letter_slot = word_x /64; 
  
+        //Lookup the corresponding character code for this letter inside the FONT ROM based on which letter of 'GAME' it is. 
         case(letter_slot) 
         2'd0: glyph = 8'h47; 
         2'd1: glyph = 8'h41; 
@@ -1084,10 +1095,12 @@ always_comb begin
         default: glyph = 8'h47; 
         endcase   
 
+        //get the corresponding font ROM row address, then the data, then the column in that row. 
         font_col = (word_x % 64)/8; 
         font_row = (word_y / 8) + 2; 
         font_addr = glyph*16 + font_row; 
     end
+
 
     //Same thing but for 'OVER'
     else if(game_over && gover_explode_done && DrawX >= 192 && DrawX <= 447 && DrawY >= 176 && DrawY <=255) begin
@@ -1110,7 +1123,9 @@ always_comb begin
 
     end 
 
-    //Boss dialogue on the win screen.
+
+
+//Same thing but for the boss dialogue on the win screen which is at a smaller scale but with more characters
 else if (game_win && !victory_text_done && DrawX >= 10'd390 && DrawX <= 10'd517 && DrawY >= 10'd118 && DrawY <= 10'd149) begin
     in_word = 1'b1;
     word_x = DrawX - 10'd390;
@@ -1120,42 +1135,42 @@ else if (game_win && !victory_text_done && DrawX >= 10'd390 && DrawX <= 10'd517 
     dialogue_slot = dialogue_slot + 5'd16;
 
     case (dialogue_slot)
-        5'd0: glyph = 8'h68; 
-        5'd2: glyph = 8'h68; 
-        5'd12: glyph = 8'h68; 
+    5'd0: glyph = 8'h68; 
+    5'd2: glyph = 8'h68; 
+    5'd12: glyph = 8'h68; 
 
-        5'd1: glyph = 8'h75; 
-        5'd6: glyph = 8'h75; 
+    5'd1: glyph = 8'h75; 
+    5'd6: glyph = 8'h75; 
 
 
-        5'd3:  glyph = 8'h2E;
-        5'd31: glyph = 8'h2E;
+     5'd3:  glyph = 8'h2E;
+     5'd31: glyph = 8'h2E;
 
-        5'd5:  glyph = 8'h67; 
+    5'd5:  glyph = 8'h67; 
 
-        5'd7:  glyph = 8'h65; 
+    5'd7:  glyph = 8'h65; 
        
-        5'd8: glyph = 8'h73; 
-        5'd9: glyph = 8'h73; 
-        5'd14: glyph = 8'h73; 
-        5'd17: glyph = 8'h73; 
-        5'd24: glyph = 8'h73; 
-        5'd27: glyph = 8'h73; 
+    5'd8: glyph = 8'h73; 
+    5'd9: glyph = 8'h73; 
+    5'd14: glyph = 8'h73; 
+    5'd17: glyph = 8'h73; 
+    5'd24: glyph = 8'h73; 
+    5'd27: glyph = 8'h73; 
 
-        5'd11:glyph = 8'h74;
-        5'd25: glyph = 8'h74;
-        5'd28: glyph = 8'h74; 
+    5'd11:glyph = 8'h74;
+    5'd25: glyph = 8'h74;
+    5'd28: glyph = 8'h74; 
 
-        5'd13: glyph = 8'h69; 
-        5'd16: glyph = 8'h69; 
+    5'd13: glyph = 8'h69; 
+    5'd16: glyph = 8'h69; 
 
-        5'd19: glyph = 8'h6D; 
-        5'd20: glyph = 8'h79; 
-        5'd22: glyph = 8'h6C; 
-        5'd23: glyph = 8'h61; 
-        5'd29: glyph = 8'h6F; 
-        5'd30: glyph = 8'h70; 
-        default: glyph = 8'h20;
+    5'd19: glyph = 8'h6D; 
+    5'd20: glyph = 8'h79; 
+    5'd22: glyph = 8'h6C; 
+    5'd23: glyph = 8'h61; 
+    5'd29: glyph = 8'h6F; 
+    5'd30: glyph = 8'h70; 
+    default: glyph = 8'h20;
     endcase
     font_col = word_x % 10'd8;
     font_row = word_y % 10'd16;
@@ -1165,7 +1180,7 @@ end
 
 
 
-    //Same thing but for 'HP'
+    //Same thing but for 'HP' next to the health bar
     else if(!game_over && !game_win && DrawX >= 252 && DrawX <= 267 && DrawY >= 403 && DrawY <=410) begin
         in_word = 1'b1;
         word_x = DrawX - 10'd252;
@@ -1183,9 +1198,9 @@ end
         font_addr = glyph*16 + font_row;
     end       
     
-    else if (game_over && !gover_heart_crack_done &&
-    DrawX >= 10'd306 && DrawX <= 10'd337 &&
-    DrawY >= 10'd208 && DrawY <= 10'd271) begin
+
+    //During the death animation fetch the heart sprite from font ROM and place it in the middle of the screen. 
+    else if (game_over && !gover_heart_crack_done && DrawX >= 10'd306 && DrawX <= 10'd337 && DrawY >= 10'd208 && DrawY <= 10'd271) begin
     in_heart = 1'b1;
     glyph = 8'h03;
     font_col = (DrawX - 10'd306) / 10'd4;
@@ -1193,7 +1208,9 @@ end
     font_addr = {glyph[6:0], font_row};
 end
        
-// Noticed that the provided font ROM already gives me a heart sprite so I'll just use that one and modify it for radius 6 ball.   
+
+
+// Implementing a heart sprite on a radius = 6 ball. SO define the heart region to be 13x13, then do a font ROM lookup. 
     else if(!game_over && DrawX >= BallX - 10'd6 && DrawX <= BallX + 10'd6 &&DrawY >= BallY - 10'd6 && DrawY <= BallY +10'd6) begin
         in_heart = 1'b1;
         word_x = DrawX - (BallX - 10'd6);
@@ -1201,6 +1218,7 @@ end
         glyph = 8'h03;    
         font_col = word_x /2;
 
+        // The original sprite needs to be stretched a little to fit into a 13x13 box so these if statements handle that. 
         if(word_x >= 7)begin
         font_col = (word_x + 1)/2;
         end
@@ -1218,13 +1236,15 @@ end
         end
     font_addr = glyph*16 + font_row;
     end 
-
 text_pixel_on = in_word && font_data[7 - font_col];
 ball_on = in_heart && font_data[7 - font_col];
 end
 
 
-//Handle timing of the victory sequence of events. 
+
+
+
+//Handle timing of the victory animation events. 
 always_ff @(posedge frame_clk or posedge Reset) begin
     if(Reset) begin
     victory_text_counter <= 8'd0;
@@ -1232,14 +1252,15 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     victory_slide_offset <= 9'd0;
     end
 
-    else if (game_win) begin
+    else if(game_win) begin
 
-    if (!victory_text_done) begin
-        if (victory_text_counter == 8'd179)
-        victory_text_done <= 1'b1;
+    if(!victory_text_done) begin
+    if(victory_text_counter == 8'd179)
+    victory_text_done <= 1'b1;
         
-        else
+        else begin
         victory_text_counter <= victory_text_counter + 8'd1;
+        end
         end
 
         else if (victory_slide_offset < 9'd396)
@@ -1247,14 +1268,20 @@ always_ff @(posedge frame_clk or posedge Reset) begin
         end
     end
 
-//Handle timing of the game_over sequence of events. 
+
+
+
+
+//Handle timing of the game over animation events. 
 always_ff @(posedge frame_clk or posedge Reset) begin
-    if(Reset) begin
+    if(Reset)begin
     gover_counter <= 10'd0; 
     speck1_x <= 10'd320;
     speck1_y <= 10'd238;
+
     speck2_x <= 10'd320;
     speck2_y <= 10'd240;
+
     speck3_x <= 10'd320;
     speck3_y <= 10'd242; 
     end
@@ -1262,8 +1289,9 @@ always_ff @(posedge frame_clk or posedge Reset) begin
    else if (game_over && gover_counter < 10'd124) begin
     gover_counter <= gover_counter + 10'd1;
 
+// Manually set the step sizes of the exploded heart specks
     if(gover_heart_crack_done) begin
-    speck1_x <= speck1_x - 10'd3;
+    speck1_x <= speck1_x-10'd3;
     speck2_x <= speck2_x + 10'd2;
     speck3_x <= speck3_x + 10'd1;
 
@@ -1283,29 +1311,32 @@ end
 
 
 
+
+
 /*
-I asked AI to make a bit map .mem file of the Undertale sprites.
+I used AI to generate the the undertale sprites bitmap in a .mem file. 
+This file is loaded at the top of colormapper.sv
 
-I will now implement the reading from the .mem file, myself. The draw logic should be similar to text and font_ROM. 
-Each sprite is 64 pixels wide and 64 pixels tall and inside sprite_rom. 
+This block checks whether the current pixel is currently inside either Sans BOSS sprite or one of the floating heads during attack2. 
+Each sprite is 64 x 64 pixels but each pixel takes two bits to store its color, so one row is actually 128 bits wide
 
-Idle Sprite: Addresses 0-63 in the .mem file. I will place it centrally above the arena at (288, 144). 
-- idle_row_bits is the row in the ROM we are currently at. 
-- idle_pixel is the current two bits. 
+Similar to the font ROM, use idle_y to read a single row of the sprite while idle_x gets the two stored color bits for each pixel. 
 
-Head Spr
-
-
+Key Signals: 
+- in_idle says whether the current pixel is even part of the sans sprite. 
+- idle_x and idle_y are the current row and column of the stored sprite. 
+- idle_row_bits holds the entire 128 bits of 1 row of the sprite. 
+- idle_pixel_color are the two bits corresponding to the color of that pixel inside the ROM. 
 
 */
 
-always_comb begin
+always_comb begin: IDLE_SRITE_LOOKUP
 
-idle_x = 10'd0; 
-idle_y = 10'd0; 
-idle_row_bits =127'd0; 
-idle_pixel_color =2'd0; 
-in_idle = 1'b0;
+    idle_x = 10'd0; 
+    idle_y = 10'd0; 
+    idle_row_bits =127'd0; 
+    idle_pixel_color =2'd0; 
+    in_idle = 1'b0;
 
     //Check if inside the idle sprite position. 
     if(!game_over && victory_draw_x >= 268 && victory_draw_x <= 395 && DrawY >= 94 && DrawY <=221) begin
@@ -1313,15 +1344,14 @@ in_idle = 1'b0;
     idle_x = (victory_draw_x - 10'd268) / 10'd2;
     idle_y = (DrawY - 10'd94) / 10'd2; 
 
+
     if(game_win)
     idle_row_bits = sprite_rom[10'd64 + idle_y];
     else
     idle_row_bits = sprite_rom[idle_y];
-    idle_pixel_color = idle_row_bits[127 - 2*idle_x -: 2];
+    idle_pixel_color = idle_row_bits[127-2*idle_x-:2];
 
 end
-
-
     end
 
 
@@ -1332,21 +1362,26 @@ end
 
 
 
+/*
+Same idea for row and column lookup inside the sprite ROM, this time for the lazer beam heads though. 
+
+beam_volley indicates which of the three lazer beam sequences the program is currently in so that we can lookup the corresponding heads. 
+Each head already was implemented as a square with its own boundaries so I reused those when positioning the sprite. Each head also has its own
+sprite inside the ROM. The final beam volley is twice the normal size vertically so to stretch them out I just copied each sprite row twice. 
+
+head_on goes high if the pixel is inside any of the sprite heads and the defined color in the ROM is white. 
 
 
+Key signals: 
+
+Each head gets its own coordinates, its own row data, and its own color. 
+
+There are a total of 10 head. 
 
 
+*/
 
-
-
-
-
-
-
-
-
-// Head Sprite stuff. 
-always_comb begin
+always_comb begin: HEAD_SPRITE_LOOKUP
 //Defaults... (it got a little long)
 left_head_x = 10'd0; 
 left_head_y = 10'd0; 
@@ -1498,7 +1533,16 @@ end
 
 
 
- // Current Drawing priority (from left to right): Arena, player, bone-wave attack1, health bar, black background   
+
+
+
+/*
+Based on where the current pixel is on the screen and when, assign its RGB color. 
+
+Event Color Priority: Game Over, Victory, Idle sprite, HP, laser heads, bones, health bar, arena border,
+player heart, slam warning, slam spikes, laser beams, standard black background.
+
+*/  
     always_comb
     begin:RGB_Display                
          
