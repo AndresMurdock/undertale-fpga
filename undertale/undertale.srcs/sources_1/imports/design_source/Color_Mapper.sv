@@ -292,14 +292,13 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     ((int'(BallX) + int'(Ball_size) >= 250) && (int'(BallX) - int'(Ball_size) <= 298)) ||
     ((int'(BallX) + int'(Ball_size) >= 342) && (int'(BallX) - int'(Ball_size) <= 390))
 );
-//---------------------------------------------------------------------------------------------------------------------------------------
-
 
 
 // If there is still at least bone pair to launch, set the launch flag and choose which instance is ready to relaunch. 
 assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
 assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
 assign start2 = launch_pair && jump_count[0] && !busy_left2 && !busy_right2;
+//---------------------------------------------------------------------------------------------------------------------------------------
 
 
 

@@ -164,9 +164,8 @@ end
 
 
     /*
-    (AI Assisted, but not generated): I originally implemented the jump logic using a 1 to 1 pixel ratio, however the gravity on the jumps was too harsh. 
-    AI suggested I use quarter pixels instead and I made that change.  
-
+    (AI Assisted): I originally implemented the jump logic using a simple 1-value to 1-pixel ratio, but that was too clunky. AI assisted me with adapting my original code to use quarter pixels instead. 
+    
     During Attack3, the player is locked in the center X position of the screen and can only press W to jump through moving obstacles.     
     Since the jumping takes more precision input jumps, used quarter pixels instead of single pixels so that scale is value 4 = 1 pixel. 
 
@@ -187,8 +186,9 @@ end
     end
     else begin 
     effective_speed = jump_speed;
-    next_height = jump_height + effective_speed;
     end
+    next_height = jump_height + effective_speed;
+
     end    
     
 
