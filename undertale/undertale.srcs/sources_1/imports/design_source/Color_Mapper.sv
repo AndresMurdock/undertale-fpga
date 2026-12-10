@@ -172,9 +172,9 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
 
     
     //Each speck on the screen is actually a 3x3 pixel square. These check if the current pixel is inside that square and then sets a flag that it should be drawn red.  
-    assign speck1_pixel = (DrawX >= speck1_x && DrawX < speck1_x+10'd3) && (DrawY>=speck1_y && DrawY < speck1_y + 10'd3);
+    assign speck1_pixel =(DrawX >= speck1_x && DrawX < speck1_x+10'd3) && (DrawY>=speck1_y && DrawY < speck1_y + 10'd3);
     assign speck2_pixel = (DrawX >= speck2_x && DrawX < speck2_x + 10'd3)&& (DrawY >= speck2_y && DrawY < speck2_y + 10'd3);
-    assign speck3_pixel = (DrawX >= speck3_x && DrawX < speck3_x + 10'd3) && (DrawY >= speck3_y && DrawY < speck3_y + 10'd3);
+    assign speck3_pixel =(DrawX >= speck3_x && DrawX < speck3_x + 10'd3) && (DrawY >= speck3_y && DrawY < speck3_y + 10'd3);
     assign gover_burst_pixel = game_over && gover_heart_crack_done && !gover_explode_done&&(speck1_pixel||speck2_pixel||speck3_pixel);
 
 
@@ -877,9 +877,9 @@ always_ff @(posedge frame_clk or posedge Reset) begin
     attack3_done <= 1'b0;
     end
     
-    //Begin the attack, update the jump count, reset the counter between launches to 43 
+    //Begin the attack, update the jump count, reset the counter for waiting between launches to 43 frames. 
     else if(attack3_active) begin
-    if (start || start2) begin
+    if(start || start2) begin
     jump_count <= jump_count + 4'd1;
     jump_wait <= 6'd43;
     end
@@ -1058,6 +1058,8 @@ font_rom characters(
  
 /*
 (AI Assisted), while the code and calculation logic decisions are authored by me, some of the actual indexing formulas were provided by AI when it pertains to scaling and resizing text. 
+Ex: 
+
 
 This block uses the Font_Rom form project 7 to draw "GAME OVER", BOSS speech buble dialogue, 
 the HP label by the health bar, and the heart sprite since it was already inside the provided 
@@ -1325,7 +1327,7 @@ end
 
 
 /*
-I used AI to generate the the undertale sprites bitmap in a .mem file. 
+I used AI to generate the the undertale sprites bitmap in a .mem file as well as to get the accessing/scaling formulas such as [127-2*idle_x-:2]. 
 This file is loaded at the top of colormapper.sv
 
 This block checks whether the current pixel is currently inside either Sans BOSS sprite or one of the floating heads during attack2. 
