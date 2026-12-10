@@ -171,7 +171,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     logic gover_burst_pixel;
 
     
-    //Each speck on the screen is actually a 3x3 pixel square. These check if the current pixel is inside that square and then sets a flag that it should be drawn red.  
+    //Each heart speck on the screen is actually a 3x3 pixel square. These check if the current pixel is inside that square and then sets a flag that it should be drawn red.  
     assign speck1_pixel =(DrawX >= speck1_x && DrawX < speck1_x+10'd3) && (DrawY>=speck1_y && DrawY < speck1_y + 10'd3);
     assign speck2_pixel = (DrawX >= speck2_x && DrawX < speck2_x + 10'd3)&& (DrawY >= speck2_y && DrawY < speck2_y + 10'd3);
     assign speck3_pixel =(DrawX >= speck3_x && DrawX < speck3_x + 10'd3) && (DrawY >= speck3_y && DrawY < speck3_y + 10'd3);
