@@ -1,20 +1,85 @@
 # Undertale on a Spartan-7 FPGA
 
-I built a playable version of the opening Sans boss fight on an Urbana FPGA board. Use WASD to dodge bones and lasers, then time your jumps with W when the arena widens.
+For my ECE 385 final project at the University of Illinois Urbana-Champaign, I built a playable version of the opening attacks in the Sans fight from Toby Fox’s *Undertale*. The assignment gave me the freedom to choose what to build and how to divide the work between hardware and software. I picked this fight because the rules change halfway through. You start out dodging in four directions, then the arena widens and all you can do is jump.
 
-## FPGA gameplay
+I used a MicroBlaze processor to read a USB keyboard. The rest of the fight runs in SystemVerilog, from deciding where the heart lands to choosing the color of each pixel on the HDMI display.
 
-[Watch both runs on the Urbana board](media/hardware-demo.mp4)
+**[Download the full hardware demo (MP4, 39 seconds)](https://github.com/AndresMurdock/undertale-fpga/raw/a132d56e098909c520f8701331d3d27a2e6ae179/media/hardware-demo.mp4)** · [Open the video file on GitHub](https://github.com/AndresMurdock/undertale-fpga/blob/a132d56e098909c520f8701331d3d27a2e6ae179/media/hardware-demo.mp4)
 
-MicroBlaze reads the USB keyboard and passes keycodes to the FPGA game logic through AXI GPIO. SystemVerilog logic updates movement and applies damage on frame boundaries and generates the HDMI image pixel by pixel.
+The recording shows a winning run, a reset on the Urbana board, and a second run where the player runs out of health.
+
+## Gameplay
 
 | Wall slam | Bone wave |
 | --- | --- |
-| ![Warning and spikes along the floor](media/wall-slam.gif) | ![Heart dodging moving bone pairs](media/bone-wave.gif) |
-| A state machine coordinates forced movement, the warning and the spikes. | Eight pairs move together using offsets from one horizontal position. Recycling stops after 300 frames. |
-| **Laser volleys** | **Gravity and jumps** |
-| ![Three successive beam patterns](media/lasers.gif) | ![Arena widens as the heart switches to jumping](media/gravity.gif) |
-| Diagonal collisions use the sum and difference of the heart’s coordinates to check its distance from each beam. | Each side wall moves outward 40 pixels and the ceiling drops 60 pixels. The player uses W to jump through incoming gaps. |
+| ![The heart hits the floor before spikes appear](media/wall-slam.gif) | ![The heart follows gaps in a moving wave of bones](media/bone-wave.gif) |
+| Get off the floor before the spikes appear. | Follow the gap as it moves up and down. |
+| **Lasers** | **Gravity** |
+| ![Straight, diagonal and low laser beams](media/lasers.gif) | ![The arena widens and bones approach from both sides](media/gravity.gif) |
+| Dodge three volleys. The last one covers the floor. | Hold W for a higher jump or tap it for a short one. |
 | **Game over** | **Victory** |
-| ![Heart cracking and bursting](media/game-over.gif) | ![Dialogue and exit animation](media/victory.gif) |
-| A frame counter sequences the crack, moving fragments and game over text. | The renderer combines sprite ROM data with font ROM text. After 180 frames, the dialogue disappears and the sprite slides off screen. |
+| ![The heart breaks apart at zero health](media/game-over.gif) | ![Sans speaks and slides off screen](media/victory.gif) |
+| The heart breaks apart when HP hits zero. | Survive eight pairs of obstacles to win. |
+
+## How it works
+
+### From the keyboard to the screen
+
+I started with the USB keyboard and HDMI setup from Lab 6 and the font ROM from Lab 7. For the final project, I built the fight around that setup and added the movement rules, attack timing, collision checks, and animations.
+
+The C program on MicroBlaze talks to the MAX3421E USB host controller over SPI. It packs the first four keyboard codes into a 32-bit value and writes it to AXI GPIO. The movement logic checks all four bytes, so the player can hold two keys to move diagonally.
+
+The game updates positions and health once per frame, about 60 times per second. Drawing runs at the pixel clock. As the display scans across the 640 × 480 image, the color mapper checks which objects cover the current pixel and picks the RGB output. This lets the FPGA draw the game without storing a full frame in memory.
+
+### Timing the attacks
+
+The opening slam temporarily takes control away from the player. Once the heart reaches the wall, a state machine shows a warning for 40 frames and raises the spikes for 24.
+
+For the bone wave, I only needed to track one horizontal position. The other seven pairs follow at 24-pixel intervals, with the gaps set at varying heights. After 300 frames the pairs stop wrapping around and move off screen. The laser heads can start flying in while the last bones are leaving, but they wait until the wave clears to fire.
+
+Each volley fires for 30 frames. The straight beams use horizontal and vertical bounds. For the diagonal beams, the logic checks the sum or difference of the heart’s X and Y coordinates. Those values stay constant along a 45-degree line, so a range around each value gives the beam its width.
+
+### Movement and damage
+
+The heart starts with 92 HP. For the bone wave, the collision logic finds the closest point on each bone to the center of the heart and checks whether it falls within the six-pixel hit radius. Continuous contact costs one HP every other frame. Each point lost turns one column of the yellow health bar red.
+
+After the lasers, each side of the arena moves out 40 pixels and the ceiling drops 60 pixels. The heart stays centered horizontally. Whole-pixel steps made the jump feel too coarse, so I tracked height and speed in quarter-pixel units and converted the height to screen pixels for drawing.
+
+### Sprites and text
+
+Each sprite takes up 64 rows of ROM. A row holds 128 bits, with two bits selecting the color of each of its 64 positions. To draw the boss at twice the size, the renderer uses the same color for a 2 × 2 block of screen pixels.
+
+The dialogue, HP label, and game over text use the font ROM. The heart is also a character in that ROM. I reused it at two sizes, one for gameplay and a larger one for the game over animation.
+
+## Where to find the code
+
+| File | What it does |
+| --- | --- |
+| [mb_usb_hdmi_top.sv](undertale/undertale.srcs/sources_1/imports/design_source/mb_usb_hdmi_top.sv) | Connects MicroBlaze, the game modules, and the HDMI output. |
+| [lw_usb_main.c](vitis_workspace/undertale_game/src/lw_usb_main.c) | Reads keyboard reports and sends keycodes to the hardware. |
+| [ball.sv](undertale/undertale.srcs/sources_1/imports/design_source/ball.sv) | Moves the heart, enforces arena boundaries, and handles jumping. |
+| [wall_slam.sv](undertale/undertale.srcs/sources_1/new/wall_slam.sv) | Controls the forced movement, warning, and spikes. |
+| [bone.sv](undertale/undertale.srcs/sources_1/new/bone.sv) | Tracks the moving bone wave and when it wraps around. |
+| [Bone_Cross_Jump.sv](undertale/undertale.srcs/sources_1/new/Bone_Cross_Jump.sv) | Moves one configurable obstacle column. Four instances alternate between incoming pairs. |
+| [Color_Mapper.sv](undertale/undertale.srcs/sources_1/imports/design_source/Color_Mapper.sv) | Coordinates the fight, checks collisions, tracks HP, and draws the scene. |
+
+## Running it on the board
+
+I used an Urbana board with a Xilinx Spartan-7 XC7S50, a USB keyboard, an HDMI monitor, and Vivado and Vitis 2022.2. The repository contains the project sources. The bitstream, exported hardware platform, and executable need to be built locally.
+
+1. Clone the repository and open [undertale.xpr](undertale/undertale.xpr) in Vivado. Keep the [HDMI IP folder](RD_hdmi_ip2020/) alongside the undertale folder so Vivado can find it.
+2. Check that **mb_usb_hdmi_top** is the synthesis top. Generate the bitstream, then export the hardware as an XSA with the bitstream included.
+3. In Vitis, create a MicroBlaze standalone platform from the XSA. Create an empty C application for that platform and import the contents of [undertale_game/src](vitis_workspace/undertale_game/src/), including the USB driver subfolder. Build the application.
+4. Connect the board to the computer with the programming cable. Plug the keyboard into the board’s USB host port and connect the monitor over HDMI. Program the FPGA and run the application on MicroBlaze.
+5. Press any **WASD** key to start. Use **WASD** to dodge, then **W** to jump once the arena widens. Reset the board to play again.
+
+## Hardware results
+
+The implemented design met its timing constraints in Vivado with **1.858 ns of setup slack** and **0.015 ns of hold slack**. I tested the game on the board, including both endings shown above.
+
+| Resource | Used | Available |
+| --- | ---: | ---: |
+| LUTs | 17,473 | 32,600 |
+| Flip-flops | 2,854 | 65,200 |
+| Block RAM tiles | 8 | 75 |
+| DSP slices | 58 | 120 |
