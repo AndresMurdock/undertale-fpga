@@ -6,9 +6,9 @@ This was my final project for ECE 385, Digital Systems Laboratory, at the Univer
 
 The **Spartan-7 FPGA** is a chip you can configure to build digital circuits. I used a small processor on the chip called MicroBlaze to read the USB keyboard. I wrote the game logic in SystemVerilog so the hardware itself moves the heart, checks for hits, and draws each pixel on the HDMI display.
 
-**[Download the full hardware demo (MP4, 39 seconds)](https://github.com/AndresMurdock/undertale-fpga/raw/a132d56e098909c520f8701331d3d27a2e6ae179/media/hardware-demo.mp4)** · [Open the video file on GitHub](https://github.com/AndresMurdock/undertale-fpga/blob/a132d56e098909c520f8701331d3d27a2e6ae179/media/hardware-demo.mp4)
+**[Watch the hardware demo on YouTube](https://youtube.com/shorts/oeYqfH67Y7M)** · [Download the full recording (MP4, 39 seconds)](https://github.com/AndresMurdock/undertale-fpga/raw/a132d56e098909c520f8701331d3d27a2e6ae179/media/hardware-demo.mp4)
 
-The recording shows a winning run, a reset on the Urbana board, and a second run where the player runs out of health.
+The full recording shows a winning run, a reset on the Urbana board, and a second run where the player runs out of health.
 
 ## Gameplay
 
