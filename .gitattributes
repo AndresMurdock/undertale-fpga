@@ -1,0 +1,7 @@
+# Count the USB software once, from the active Vitis application.
+software/src/*.[ch] linguist-vendored
+software/src/lw_usb/*.[ch] linguist-vendored
+
+# Xilinx platform support supplied with the Vitis application.
+vitis_workspace/undertale_game/src/platform.c linguist-vendored
+vitis_workspace/undertale_game/src/platform.h linguist-vendored
