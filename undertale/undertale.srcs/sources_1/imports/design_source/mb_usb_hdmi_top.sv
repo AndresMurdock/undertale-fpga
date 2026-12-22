@@ -1,14 +1,8 @@
-//-------------------------------------------------------------------------
+
 //    mb_usb_hdmi_top.sv                                                 --
 //    Zuofu Cheng                                                        --
 //    2-29-24                                                            --
 //    10-14-25                                                           --
-//                                                                       --
-//    Fall 2025 Distribution                                           --
-//                                                                       --
-//    For use with ECE 385 USB + HDMI                                    --
-//    University of Illinois ECE Department                              --
-//-------------------------------------------------------------------------
 // Modified by Andres Murdock
 
 module mb_usb_hdmi_top(
