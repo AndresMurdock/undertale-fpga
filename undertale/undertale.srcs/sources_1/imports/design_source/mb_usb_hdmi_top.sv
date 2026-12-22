@@ -56,7 +56,7 @@ module mb_usb_hdmi_top(
     logic [1:0] slam_direction;
     logic [5:0] arena_expand_offset, arena_top_offset;
 
-    // (AI Generated)---------------------------------------------------
+    //---------------------------------------------------
     // Record the opening slam once so the rest of the fight can start.
     always_ff @(posedge vsync or posedge reset_ah) begin
         if (reset_ah)

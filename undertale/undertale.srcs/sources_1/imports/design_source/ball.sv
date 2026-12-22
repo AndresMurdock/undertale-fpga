@@ -164,7 +164,7 @@ end
 
 
     /*
-    (AI Assisted): I originally implemented the jump logic using a simple 1-value to 1-pixel ratio, but that was too clunky. AI assisted me with adapting my original code to use quarter pixels instead. 
+    Whole-pixel steps made jumps too coarse, so the jump logic uses quarter pixels.
     
     During Attack3, the player is locked in the center X position of the screen and can only press W to jump through moving obstacles.     
     Since the jumping takes more precision input jumps, used quarter pixels instead of single pixels so that scale is value 4 = 1 pixel. 

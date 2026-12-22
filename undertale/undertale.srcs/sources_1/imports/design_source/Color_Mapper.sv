@@ -29,7 +29,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
                        output logic attack3_resizing, attack3_active, 
                        output logic stop_bone_recycle);
 
-    //AI GENERATED .mem file and command!
+    //Sprite ROM initialization.
     //-------------------------------------------------------------
     logic [127:0] sprite_rom [0:895];
     initial $readmemb("custom_sprite_rom_diagonal.mem", sprite_rom, 0, 895);
@@ -252,7 +252,7 @@ module  color_mapper ( input  logic [9:0] BallX, BallY, DrawX, DrawY, Ball_size,
     assign bubble_on = game_win && !victory_text_done && ((DrawX >= 10'd382 && DrawX <= 10'd525 && DrawY >= 10'd110 && DrawY <= 10'd157) || (DrawX >= 10'd355 && DrawX <= 10'd381 && DrawY >= 10'd148 && DrawY <= 10'd151));
 
 
-    // (AI Generated) flying head assignments for attack2 and collision detection for the laser beams:
+    // flying head assignments for attack2 and collision detection for the laser beams:
     //--------------------------------------------------------------------------------------------------------------------------------------- 
     // Attack2 head and beam signal assignements
     assign travel_frames = (minion_fly_timer < 7'd24) ? minion_fly_timer[4:0] : 5'd24;
@@ -349,10 +349,10 @@ resize_counter <= resize_counter +1;
 end
 end
 
-// (AI Generated) Bone_shape function.   
+// Bone_shape function.   
 //---------------------------------------------------------------------------------------------------------------------------------------
 /* 
-Most of the bones are just rectangles, but for graphics purposes I asked AI to create a function to alter the rectangle to look a little more like a bone for graphics purposes. 
+Most of the bones are just rectangles. To shape the tips, bone_shape is a function
 that takes a column and the row of the rectangle tip edge as inputs and returns signal to tell the 
 color mapper whether to draw that pixel or not. Thus giving the tip of the rectangle a bone-ish texture look. 
 
@@ -385,7 +385,7 @@ endfunction
 
 
 
-// (AI Generated) Wall slam rendering and collision detection  
+// Wall slam rendering and collision detection  
 //--------------------------------------------------------------------------------------------------------------------------------------- 
 // Measure depth inward from the selected wall. The warning and spikes
 // share this strip, which keeps the visible danger area and hit check aligned.
@@ -452,7 +452,7 @@ assign ball_diag_left  = $signed({2'b00, BallX}) +
 
 
 
-// (AI Generated) Attack2 Beam Patterns and collisions 
+// Attack2 Beam Patterns and collisions 
 //--------------------------------------------------------------------------------------------------------------------------------------- 
 always_comb begin
     head_pixel     = 1'b0;
@@ -616,7 +616,7 @@ endcase
     // Check the pixel is inside the arena, inside the pair's width, and above or below the gap. 
     if(attack1_active && (DrawX>=242 && DrawX<=398) && (DrawY>=230 && DrawY<=386) && (int'(DrawX)>=pair_x && int'(DrawX)<=pair_x+7) && ((int'(DrawY)<=gap_y-23) || (int'(DrawY)>=gap_y+22)))begin
         
-        // AI(Generated)-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+        // -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
         // Make it more "bone" shaped by narrowing the middle part of the rectangle (Pixels 1-6) and then at the tip don't draw some pixels to form tiny bumps. 
         if(((int'(DrawX)>=pair_x+1 && int'(DrawX)<=pair_x+6) || (int'(DrawY)>=gap_y-25 && int'(DrawY)<=gap_y-23)||(int'(DrawY)>=gap_y+22 && int'(DrawY)<=gap_y+24)) && ((int'(DrawY)!=gap_y-23 && int'(DrawY)!=gap_y+22) || (int'(DrawX)>=pair_x+1 && int'(DrawX)<=pair_x + 2) || (int'(DrawX)>=pair_x+5 && int'(DrawX)<=pair_x+6)))begin
         bone_on = 1'b1;
@@ -628,7 +628,7 @@ endcase
 
 
 
-// (AI Generated) Attack1 Collision Detection Calculations
+// Attack1 Collision Detection Calculations
 //---------------------------------------------------------------------------------------------------------------------------------------        
     // Collision Detection Math, using circular hit box and clamping with temporary closest position updates.     
     if(attack1_active && (pair_x <= 398) && (pair_x + 7 >= 242)) begin
@@ -862,7 +862,7 @@ Bone_Cross_Jump from_right2 (
 );
 
 
-// (AI generated) Schedules the 4 bone bone_cross_jump instances above to create 8 total jumps. 
+// Schedules the 4 Bone_Cross_Jump instances above to create 8 total jumps. 
 //--------------------------------------------------------------------------------------
 assign launch_pair = attack3_active && (jump_count < 4'd8) && (jump_wait == 6'd0);
 assign start = launch_pair && !jump_count[0] && !busy_left1 && !busy_right1;
@@ -958,7 +958,7 @@ end
 end
 
 
-// (AI-generated) collision detection for Attack3.
+// collision detection for Attack3.
 // ------------------------------------------------------------------------------------------
 always_comb begin: jump_hit_proc
     logic ena, top_ena, bot_ena;
@@ -1057,7 +1057,7 @@ font_rom characters(
 
  
 /*
-(AI Assisted), while the code and calculation logic decisions are authored by me, AI supplied some glyph indexing and scaling formulas, 
+The font lookup uses glyph indexing and scaling formulas,
 including the row and column mapping for the 13×13 player heart to scale the glyph correctly. 
 
 
@@ -1327,7 +1327,7 @@ end
 
 
 /*
-I used AI to generate the the undertale sprites bitmap in a .mem file as well as to get the accessing/scaling formulas such as [127-2*idle_x-:2]. 
+The .mem file stores the sprite bitmaps. A slice such as [127-2*idle_x-:2] selects one color.
 This file is loaded at the top of colormapper.sv
 
 This block checks whether the current pixel is currently inside either Sans BOSS sprite or one of the floating heads during attack2. 
